@@ -4,7 +4,12 @@ const BASE_URL = window.location.hostname === "127.0.0.1" || window.location.hos
     : PROD_BACKEND_URL;
 const API_URL = `${BASE_URL}/questions`;
 
-let isAdmin = localStorage.getItem("isAdmin") === "true";
+const SESSION_DURATION_MS = 30 * 60 * 1000; // Half an hour (30 minutes)
+const SESSION_EXPIRY_KEY = "qtv_admin_session_expires_at";
+
+let sessionTimeoutId = null;
+let isAdmin = hasValidSession();
+
 let autoSyncTime = true;
 let currentAdminStories = [];
 let editingStoryId = null;
@@ -40,6 +45,58 @@ const qVideoFileInput = document.getElementById("qVideoFile");
 const videoPreviewContainer = document.getElementById("videoPreviewContainer");
 const videoPreview = document.getElementById("videoPreview");
 const richEditor = document.getElementById("richEditor");
+
+function hasValidSession() {
+    const expiryRaw = localStorage.getItem(SESSION_EXPIRY_KEY);
+    if (!expiryRaw) {
+        localStorage.removeItem("isAdmin");
+        return false;
+    }
+    const expiryTime = Number(expiryRaw);
+    if (!Number.isFinite(expiryTime) || Date.now() >= expiryTime) {
+        localStorage.removeItem(SESSION_EXPIRY_KEY);
+        localStorage.removeItem("isAdmin");
+        return false;
+    }
+    return true;
+}
+
+function scheduleSessionExpiry() {
+    if (sessionTimeoutId) {
+        clearTimeout(sessionTimeoutId);
+        sessionTimeoutId = null;
+    }
+    const expiryRaw = localStorage.getItem(SESSION_EXPIRY_KEY);
+    if (!expiryRaw) return;
+    const remaining = Number(expiryRaw) - Date.now();
+    if (remaining <= 0) {
+        logoutAdminSession();
+        return;
+    }
+    sessionTimeoutId = setTimeout(() => {
+        logoutAdminSession();
+    }, remaining);
+}
+
+function startAdminSession() {
+    const expiresAt = Date.now() + SESSION_DURATION_MS;
+    localStorage.setItem(SESSION_EXPIRY_KEY, String(expiresAt));
+    localStorage.setItem("isAdmin", "true");
+    isAdmin = true;
+    scheduleSessionExpiry();
+}
+
+function logoutAdminSession() {
+    if (sessionTimeoutId) {
+        clearTimeout(sessionTimeoutId);
+        sessionTimeoutId = null;
+    }
+    localStorage.removeItem(SESSION_EXPIRY_KEY);
+    localStorage.removeItem("isAdmin");
+    isAdmin = false;
+    resetEditorToCreateMode();
+    updateAdminVisibility();
+}
 
 function getLocalDateString(dateObj = new Date()) {
     const year = dateObj.getFullYear();
@@ -154,6 +211,7 @@ function initAdminTheme() {
 }
 
 function updateAdminVisibility() {
+    isAdmin = hasValidSession();
     if (isAdmin) {
         adminLoginSection?.classList.add("hidden");
         adminPublishSection?.classList.remove("hidden");
@@ -260,6 +318,10 @@ document.addEventListener("DOMContentLoaded", () => {
     setInterval(syncDateAndTime, 1000);
     updateAdminVisibility();
 
+    if (isAdmin) {
+        scheduleSessionExpiry();
+    }
+
     cancelEditBtn?.addEventListener("click", () => {
         resetEditorToCreateMode();
     });
@@ -326,10 +388,11 @@ document.addEventListener("DOMContentLoaded", () => {
 
 adminLoginForm?.addEventListener("submit", (e) => {
     e.preventDefault();
-    const pwd = document.getElementById("adminPassword")?.value || "";
+    const pwdInput = document.getElementById("adminPassword");
+    const pwd = pwdInput?.value || "";
     if (pwd === "admin123") {
-        localStorage.setItem("isAdmin", "true");
-        isAdmin = true;
+        if (pwdInput) pwdInput.value = "";
+        startAdminSession();
         updateAdminVisibility();
     } else {
         alert("Invalid Admin Password!");
@@ -337,10 +400,7 @@ adminLoginForm?.addEventListener("submit", (e) => {
 });
 
 adminLogoutBtn?.addEventListener("click", () => {
-    localStorage.removeItem("isAdmin");
-    isAdmin = false;
-    resetEditorToCreateMode();
-    updateAdminVisibility();
+    logoutAdminSession();
 });
 
 addQuestionForm?.addEventListener("submit", async (e) => {

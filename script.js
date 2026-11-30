@@ -757,16 +757,16 @@ async function loadRecommendedSidebar(category, currentId) {
         const related = await response.json();
 
         if (!related || related.length === 0) {
-            recommendedSidebarList.innerHTML = '<p style="font-size: 0.85rem; color: #666;">No related stories available.</p>';
+            recommendedSidebarList.innerHTML = '<p class="recommended-placeholder">No related stories available.</p>';
             return;
         }
 
         recommendedSidebarList.innerHTML = related.map(story => `
-            <div class="recommended-item" data-id="${story.id}" style="display: flex; gap: 12px; margin-bottom: 14px; align-items: center; cursor: pointer; padding-bottom: 10px; border-bottom: 1px solid var(--border-color, #eee);">
-                ${story.image ? `<img src="${story.image}" alt="Thumbnail" style="width: 80px; height: 55px; object-fit: cover; border-radius: 4px; flex-shrink: 0;">` : ""}
-                <div>
-                    <span style="font-size: 0.7rem; color: var(--primary-red); font-weight: 700; display: block; margin-bottom: 2px;">${(story.category || "GENERAL").toUpperCase()}</span>
-                    <h4 style="font-size: 0.85rem; line-height: 1.25; font-family: var(--font-sans); color: var(--color-text, #111);">${story.title}</h4>
+            <div class="recommended-item" data-id="${story.id}">
+                ${story.image ? `<img src="${story.image}" alt="Thumbnail" class="recommended-thumb">` : ""}
+                <div class="recommended-item-body">
+                    <span class="recommended-category">${(story.category || "GENERAL").toUpperCase()}</span>
+                    <h4 class="recommended-title">${story.title}</h4>
                 </div>
             </div>
         `).join("");
@@ -784,7 +784,7 @@ async function loadRecommendedSidebar(category, currentId) {
         });
     } catch (err) {
         console.warn("Could not load recommendations sidebar:", err);
-        recommendedSidebarList.innerHTML = '<p style="font-size: 0.85rem; color: #666;">Unable to load recommendations.</p>';
+        recommendedSidebarList.innerHTML = '<p class="recommended-placeholder">Unable to load recommendations.</p>';
     }
 }
 
