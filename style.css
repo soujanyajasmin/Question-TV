@@ -62,11 +62,29 @@ body.dark-mode input,
 body.dark-mode select,
 body.dark-mode textarea,
 body.dark-mode .rich-editor,
+body.dark-mode .rich-editor-container,
 body.dark-mode .comment-form input[type="text"],
 body.dark-mode .comment-form textarea {
     background-color: #222222;
     color: #ffffff;
     border-color: #444444;
+}
+
+body.dark-mode .rich-editor-toolbar {
+    background-color: #1a1a1a;
+    border-bottom-color: #444444;
+}
+
+body.dark-mode .rich-editor-toolbar .btn-outline {
+    color: #f0f0f0;
+    border-color: #555555;
+    background-color: #2a2a2a;
+}
+
+body.dark-mode .rich-editor-toolbar .btn-outline:hover {
+    background-color: var(--primary-red);
+    color: #ffffff;
+    border-color: var(--primary-red);
 }
 
 body.dark-mode .top-search-box input {

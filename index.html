@@ -59,7 +59,7 @@
             </div>
         </div>
 
-        <!-- INFINITE CONTINUOUS TICKER  -->
+        <!-- INFINITE CONTINUOUS TICKER -->
         <div class="auto-ticker-wrapper">
             <div class="category-pills-scroll-track" id="categoryPills">
                 <!-- SET 1 -->
@@ -97,6 +97,16 @@
 
     <!-- MAIN CONTAINER -->
     <main class="main-container">
+
+        <!-- 1. NEWS GRID STAGE -->
+        <section class="news-grid-section paper-sheet" id="newsStageWrapper" style="margin-top: 20px;">
+            <div class="section-header">
+                <div>
+                    <h2 id="highlightsHeading" class="edition-title">📰 TODAY'S HIGHLIGHTS &amp; STORIES</h2>
+                </div>
+            </div>
+            <div id="newsGridContainer" class="news-grid" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 20px;"></div>
+        </section>
 
         <!-- PRICING / SUBSCRIPTION SECTION -->
         <section class="paper-sheet hidden" id="pricingSection" style="margin-top: 20px;">
@@ -142,7 +152,7 @@
         </section>
 
         <!-- 2. MAIN EDITION / STORY READER SECTION -->
-        <section class="current-section paper-sheet hidden" id="editionSection">
+        <section class="current-section paper-sheet hidden" id="editionSection" style="margin-top: 20px;">
             <div class="section-header">
                 <div>
                     <h2 id="sectionTitle" class="edition-title">STORY READER</h2>

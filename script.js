@@ -64,7 +64,7 @@ const recommendedSidebarList = document.getElementById("recommendedSidebarList")
 
 function setNewsStageVisible(visible) {
     if (newsStageWrapper) {
-        newsStageWrapper.style.display = visible ? "" : "none";
+        newsStageWrapper.style.display = visible ? "block" : "none";
     } else if (newsGridContainer && newsGridContainer.parentNode) {
         newsGridContainer.parentNode.style.display = visible ? "block" : "none";
     }

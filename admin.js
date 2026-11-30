@@ -6,16 +6,22 @@ const API_URL = `${BASE_URL}/questions`;
 
 let isAdmin = localStorage.getItem("isAdmin") === "true";
 let autoSyncTime = true;
+let currentAdminStories = [];
+let editingStoryId = null;
 
 const adminHeaderDate = document.getElementById("adminHeaderDate");
 const adminLoginSection = document.getElementById("adminLoginSection");
 const adminPublishSection = document.getElementById("adminPublishSection");
 const adminStoriesSection = document.getElementById("adminStoriesSection");
 const adminStoriesList = document.getElementById("adminStoriesList");
+const adminStoryPreview = document.getElementById("adminStoryPreview");
 const adminLoginForm = document.getElementById("adminLoginForm");
 const adminLogoutBtn = document.getElementById("adminLogoutBtn");
 const adminThemeBtn = document.getElementById("adminThemeBtn");
 const addQuestionForm = document.getElementById("addQuestionForm");
+const adminFormHeading = document.getElementById("adminFormHeading");
+const submitNewsBtn = document.getElementById("submitNewsBtn");
+const cancelEditBtn = document.getElementById("cancelEditBtn");
 
 const qDateInput = document.getElementById("qDate");
 const qDistrictInput = document.getElementById("qDistrict");
@@ -53,7 +59,9 @@ function syncDateAndTime() {
     const dateStr = getLocalDateString(now);
     if (adminHeaderDate) adminHeaderDate.textContent = `DATE: ${dateStr}`;
     if (qDateInput && !qDateInput.value) qDateInput.value = dateStr;
-    if (autoSyncTime && qTimeInput) qTimeInput.value = getCurrentTimeString(now);
+    if (autoSyncTime && !editingStoryId && qTimeInput) {
+        qTimeInput.value = getCurrentTimeString(now);
+    }
 }
 
 function readFileAsBase64(file) {
@@ -63,6 +71,17 @@ function readFileAsBase64(file) {
         reader.onerror = reject;
         reader.readAsDataURL(file);
     });
+}
+
+function updateImagePreview(src) {
+    if (!imagePreviewContainer || !imagePreview) return;
+    if (src && src.trim() !== "") {
+        imagePreview.src = src.trim();
+        imagePreviewContainer.style.display = "block";
+    } else {
+        imagePreview.removeAttribute("src");
+        imagePreviewContainer.style.display = "none";
+    }
 }
 
 function updateVideoPreview(src) {
@@ -75,6 +94,50 @@ function updateVideoPreview(src) {
         videoPreview.load();
         videoPreviewContainer.style.display = "none";
     }
+}
+
+function resetEditorToCreateMode() {
+    editingStoryId = null;
+    addQuestionForm?.reset();
+    if (qImageInput) qImageInput.value = "";
+    if (qVideoInput) qVideoInput.value = "";
+    if (richEditor) richEditor.innerHTML = "";
+    updateImagePreview("");
+    updateVideoPreview("");
+    autoSyncTime = true;
+    if (qDateInput) qDateInput.value = getLocalDateString();
+    if (qTimeInput) qTimeInput.value = getCurrentTimeString();
+    if (adminFormHeading) adminFormHeading.textContent = "Publish News to User Page";
+    if (submitNewsBtn) submitNewsBtn.textContent = "Publish News";
+    cancelEditBtn?.classList.add("hidden");
+}
+
+function startEditingStory(story) {
+    if (!story) return;
+    editingStoryId = story.id ?? null;
+    autoSyncTime = false;
+
+    if (qDateInput) qDateInput.value = story.date || getLocalDateString();
+    if (qDistrictInput) qDistrictInput.value = story.district || "";
+    if (qTimeInput) qTimeInput.value = story.time || getCurrentTimeString();
+    if (qTitleInput) qTitleInput.value = story.title || "";
+    if (qAuthorInput) qAuthorInput.value = story.author || "Question TV News Desk";
+    if (qCategoryInput) qCategoryInput.value = story.category || "National";
+    if (qLanguageInput) qLanguageInput.value = story.language || "te";
+    if (qImageInput) qImageInput.value = story.image || "";
+    if (qImageFileInput) qImageFileInput.value = "";
+    if (qVideoInput) qVideoInput.value = story.video || "";
+    if (qVideoFileInput) qVideoFileInput.value = "";
+    if (richEditor) richEditor.innerHTML = story.description || "";
+
+    updateImagePreview(story.image || "");
+    updateVideoPreview(story.video || "");
+
+    if (adminFormHeading) adminFormHeading.textContent = `Edit Story`;
+    if (submitNewsBtn) submitNewsBtn.textContent = "Update News";
+    cancelEditBtn?.classList.remove("hidden");
+
+    adminPublishSection?.scrollIntoView({ behavior: "smooth", block: "start" });
 }
 
 function initAdminTheme() {
@@ -105,6 +168,28 @@ function updateAdminVisibility() {
     }
 }
 
+function renderAdminStoryDetails(story) {
+    if (!adminStoryPreview || !story) return;
+    adminStoryPreview.classList.remove("hidden");
+    adminStoryPreview.innerHTML = `
+        <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 10px;">
+            <h4 style="margin: 0;">${story.title || "Untitled News"}</h4>
+            <button type="button" id="closeStoryPreviewBtn" class="btn btn-sm btn-outline">Close</button>
+        </div>
+        <div style="font-size: 0.85rem; color: var(--color-text-muted); margin-bottom: 10px;">
+            Language: <strong>${story.language || "te"}</strong> • Category: <strong>${story.category || "General"}</strong> • District: <strong>${story.district || "N/A"}</strong> • Date: <strong>${story.date || ""}</strong> ${story.time ? `• Time: <strong>${story.time}</strong>` : ""} • Author: <strong>${story.author || "Question TV News Desk"}</strong>
+        </div>
+        ${story.image ? `<img src="${story.image}" alt="Story image" style="max-width: 100%; max-height: 220px; border-radius: 6px; margin-bottom: 10px; object-fit: cover;">` : ""}
+        ${story.video ? `<video src="${story.video}" controls style="max-width: 100%; max-height: 220px; border-radius: 6px; margin-bottom: 10px;"></video>` : ""}
+        <div style="line-height: 1.5;">${story.description || "<em>No story body added.</em>"}</div>
+    `;
+
+    document.getElementById("closeStoryPreviewBtn")?.addEventListener("click", () => {
+        adminStoryPreview.classList.add("hidden");
+        adminStoryPreview.innerHTML = "";
+    });
+}
+
 async function loadAdminStories() {
     if (!adminStoriesList) return;
     const dateStr = qDateInput?.value || getLocalDateString();
@@ -112,21 +197,41 @@ async function loadAdminStories() {
         const res = await fetch(`${API_URL}?selected_date=${dateStr}`);
         if (!res.ok) throw new Error("Failed to fetch stories");
         const items = await res.json();
+        currentAdminStories = Array.isArray(items) ? items : [];
 
-        if (!items || items.length === 0) {
+        if (currentAdminStories.length === 0) {
             adminStoriesList.innerHTML = "<p style='color: var(--color-text-muted);'>No stories published for this date yet.</p>";
+            adminStoryPreview?.classList.add("hidden");
             return;
         }
 
-        adminStoriesList.innerHTML = items.map(story => `
+        adminStoriesList.innerHTML = currentAdminStories.map((story, idx) => `
             <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--border-subtle);">
-                <div>
+                <div style="cursor: pointer; flex: 1;" class="view-story-item" data-index="${idx}">
                     <strong>${story.title || "Untitled News"}</strong>
-                    <div style="font-size: 0.8rem; color: var(--color-text-muted);">${story.language || "te"} • ${story.category || "General"} • ${story.date || ""}</div>
+                    <div style="font-size: 0.8rem; color: var(--color-text-muted);">${story.language || "te"} • ${story.category || "General"} • ${story.district || "General"} • ${story.date || ""}</div>
                 </div>
-                ${story.id ? `<button type="button" class="btn btn-sm btn-danger delete-story-btn" data-id="${story.id}">Delete</button>` : ""}
+                <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                    <button type="button" class="btn btn-sm btn-outline view-story-btn" data-index="${idx}">View</button>
+                    <button type="button" class="btn btn-sm btn-outline edit-story-btn" data-index="${idx}">Edit</button>
+                    ${story.id ? `<button type="button" class="btn btn-sm btn-danger delete-story-btn" data-id="${story.id}">Delete</button>` : ""}
+                </div>
             </div>
         `).join("");
+
+        adminStoriesList.querySelectorAll(".view-story-item, .view-story-btn").forEach(el => {
+            el.addEventListener("click", () => {
+                const idx = parseInt(el.getAttribute("data-index"), 10);
+                renderAdminStoryDetails(currentAdminStories[idx]);
+            });
+        });
+
+        adminStoriesList.querySelectorAll(".edit-story-btn").forEach(btn => {
+            btn.addEventListener("click", () => {
+                const idx = parseInt(btn.getAttribute("data-index"), 10);
+                startEditingStory(currentAdminStories[idx]);
+            });
+        });
 
         adminStoriesList.querySelectorAll(".delete-story-btn").forEach(btn => {
             btn.addEventListener("click", async () => {
@@ -134,6 +239,10 @@ async function loadAdminStories() {
                 if (!confirm("Delete this story?")) return;
                 const delRes = await fetch(`${API_URL}/${id}`, { method: "DELETE" });
                 if (delRes.ok) {
+                    if (String(editingStoryId) === String(id)) {
+                        resetEditorToCreateMode();
+                    }
+                    adminStoryPreview?.classList.add("hidden");
                     loadAdminStories();
                 } else {
                     alert("Could not delete story.");
@@ -151,6 +260,10 @@ document.addEventListener("DOMContentLoaded", () => {
     setInterval(syncDateAndTime, 1000);
     updateAdminVisibility();
 
+    cancelEditBtn?.addEventListener("click", () => {
+        resetEditorToCreateMode();
+    });
+
     qTimeInput?.addEventListener("input", () => { autoSyncTime = false; });
     qTimeInput?.addEventListener("change", () => { autoSyncTime = false; });
 
@@ -158,8 +271,7 @@ document.addEventListener("DOMContentLoaded", () => {
         if (this.files && this.files[0]) {
             const base64Str = await readFileAsBase64(this.files[0]);
             if (qImageInput) qImageInput.value = base64Str;
-            if (imagePreview) imagePreview.src = base64Str;
-            if (imagePreviewContainer) imagePreviewContainer.style.display = "block";
+            updateImagePreview(base64Str);
         }
     });
 
@@ -207,10 +319,7 @@ document.addEventListener("DOMContentLoaded", () => {
         if (qImageInput) qImageInput.value = draft.image || "";
         if (qVideoInput) qVideoInput.value = draft.video || "";
         if (richEditor) richEditor.innerHTML = draft.description || "";
-        if (draft.image && imagePreview && imagePreviewContainer) {
-            imagePreview.src = draft.image;
-            imagePreviewContainer.style.display = "block";
-        }
+        updateImagePreview(draft.image || "");
         updateVideoPreview(draft.video || "");
     });
 });
@@ -230,6 +339,7 @@ adminLoginForm?.addEventListener("submit", (e) => {
 adminLogoutBtn?.addEventListener("click", () => {
     localStorage.removeItem("isAdmin");
     isAdmin = false;
+    resetEditorToCreateMode();
     updateAdminVisibility();
 });
 
@@ -260,29 +370,35 @@ addQuestionForm?.addEventListener("submit", async (e) => {
     };
 
     try {
-        const response = await fetch(API_URL, {
-            method: "POST",
+        const isEditing = editingStoryId !== null && editingStoryId !== undefined && editingStoryId !== "";
+        const targetUrl = isEditing ? `${API_URL}/${editingStoryId}` : API_URL;
+        let response = await fetch(targetUrl, {
+            method: isEditing ? "PUT" : "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify(payload)
         });
 
-        if (!response.ok) {
-            const errorData = await response.json().catch(() => ({}));
-            throw new Error(errorData.detail || "Failed to publish news");
+        if (isEditing && response.status === 405) {
+            response = await fetch(targetUrl, {
+                method: "PATCH",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(payload)
+            });
         }
 
-        alert("News published successfully! Refresh the user page to view it.");
-        addQuestionForm.reset();
-        if (qImageInput) qImageInput.value = "";
-        if (qVideoInput) qVideoInput.value = "";
-        if (richEditor) richEditor.innerHTML = "";
-        if (imagePreviewContainer) imagePreviewContainer.style.display = "none";
-        updateVideoPreview("");
-        autoSyncTime = true;
-        if (qDateInput) qDateInput.value = getLocalDateString();
-        if (qTimeInput) qTimeInput.value = getCurrentTimeString();
+        if (!response.ok) {
+            const errorData = await response.json().catch(() => ({}));
+            throw new Error(errorData.detail || (isEditing ? "Failed to update news" : "Failed to publish news"));
+        }
+
+        alert(isEditing
+            ? "News updated successfully! Refresh the user page to see the changes."
+            : "News published successfully! Refresh the user page to view it.");
+
+        resetEditorToCreateMode();
+        adminStoryPreview?.classList.add("hidden");
         loadAdminStories();
     } catch (error) {
-        alert(`Failed to publish: ${error.message}`);
+        alert(`Failed to save: ${error.message}`);
     }
 });

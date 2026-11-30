@@ -54,9 +54,9 @@
             </form>
         </section>
 
-        <!-- PUBLISH NEWS SECTION -->
+        <!-- PUBLISH / EDIT NEWS SECTION -->
         <section id="adminPublishSection" class="admin-section paper-sheet hidden">
-            <h3>Publish News to User Page</h3>
+            <h3 id="adminFormHeading">Publish News to User Page</h3>
             <form id="addQuestionForm" class="add-form">
                 <div class="form-grid">
                     <div class="form-group">
@@ -141,17 +141,19 @@
                 </div>
 
                 <div class="admin-form-actions">
-                    <button type="submit" class="btn btn-primary">Publish News</button>
+                    <button type="submit" id="submitNewsBtn" class="btn btn-primary">Publish News</button>
+                    <button type="button" id="cancelEditBtn" class="btn btn-outline hidden">Cancel Edit</button>
                     <button type="button" id="saveDraftBtn" class="btn btn-outline">Save as Draft</button>
                     <button type="button" id="loadDraftBtn" class="btn btn-outline">Load Saved Draft</button>
                 </div>
             </form>
         </section>
 
-        <!-- RECENT PUBLISHED STORIES (FOR QUICK DELETE) -->
+        <!-- RECENT PUBLISHED STORIES (FOR VIEWING, EDITING & QUICK DELETE) -->
         <section id="adminStoriesSection" class="paper-sheet hidden" style="margin-top: 24px;">
             <h3 class="edition-title" style="font-size: 1.35rem; margin-bottom: 14px;">Published Stories</h3>
             <div id="adminStoriesList"></div>
+            <div id="adminStoryPreview" class="hidden" style="margin-top: 18px; padding: 16px; border-radius: 8px; border: 1px solid var(--border-subtle, #ddd); background: var(--bg-card, #fafafa);"></div>
         </section>
 
     </main>
