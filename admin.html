@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Question TV — Admin Desk</title>
+    <meta name="theme-color" content="#c8102e">
+    <link rel="icon" type="image/png" href="Assets/image.png">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,700;0,900;1,400&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+    <div id="toastContainer" class="toast-container"></div>
+
+    <header class="newspaper-header">
+        <div class="top-bar">
+            <div class="issue-details">
+                <span id="adminHeaderDate">DATE: --/--/----</span> <span class="top-divider">|</span> <span>ADMIN DESK</span>
+            </div>
+            <div class="top-bar-controls">
+                <a href="index.html" class="btn btn-outline btn-sm top-control-btn">← User Page</a>
+                <button id="adminThemeBtn" class="btn btn-outline btn-sm top-control-btn">🌙 Dark Mode</button>
+                <button id="adminLogoutBtn" class="btn btn-outline btn-sm top-control-btn hidden">Logout</button>
+            </div>
+        </div>
+
+        <div class="masthead">
+            <div class="masthead-center">
+                <div class="logo">
+                    <img src="Assets/image.png" alt="Question TV Logo" class="brand-logo-img">
+                    <h1>QUESTION TV ADMIN</h1>
+                </div>
+                <p class="tagline">Publish &amp; Manage Stories for the User Edition</p>
+            </div>
+        </div>
+    </header>
+
+    <main class="main-container">
+
+        <!-- ADMIN LOGIN CARD -->
+        <section id="adminLoginSection" class="paper-sheet" style="max-width: 440px; margin: 24px auto;">
+            <h2 class="edition-title" style="margin-bottom: 16px;">Admin Desk Authentication</h2>
+            <form id="adminLoginForm" class="add-form">
+                <div class="form-group">
+                    <label for="adminPassword">Enter Admin Password</label>
+                    <input type="password" id="adminPassword" placeholder="Password (admin123)" required>
+                </div>
+                <button type="submit" class="btn btn-primary btn-full">Login to Admin Desk</button>
+            </form>
+        </section>
+
+        <!-- PUBLISH NEWS SECTION -->
+        <section id="adminPublishSection" class="admin-section paper-sheet hidden">
+            <h3>Publish News to User Page</h3>
+            <form id="addQuestionForm" class="add-form">
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label for="qDate">Publication Date</label>
+                        <input type="date" id="qDate" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="qDistrict">District</label>
+                        <input type="text" id="qDistrict" placeholder="e.g. Hyderabad, Warangal, Karimnagar" required>
+                    </div>
+                </div>
+
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label for="qTitle">Headline / News Title</label>
+                        <input type="text" id="qTitle" placeholder="Enter news headline..." required>
+                    </div>
+                    <div class="form-group">
+                        <label for="qAuthor">Reporter Name / Agency</label>
+                        <input type="text" id="qAuthor" placeholder="e.g. Question TV News Desk" required>
+                    </div>
+                </div>
+
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label for="qCategory">Category</label>
+                        <select id="qCategory" required>
+                            <option value="National">National</option>
+                            <option value="World">World</option>
+                            <option value="Politics">Politics</option>
+                            <option value="Business">Business</option>
+                            <option value="Sports">Sports</option>
+                            <option value="Tech">Tech</option>
+                            <option value="Entertainment">Entertainment</option>
+                            <option value="Local">Local</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="qLanguage">Language</label>
+                        <select id="qLanguage" required>
+                            <option value="en">English</option>
+                            <option value="hi">हिन्दी (Hindi)</option>
+                            <option value="te" selected>తెలుగు (Telugu)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label for="qImageFile">Upload Image from Laptop</label>
+                        <input type="file" id="qImageFile" accept="image/*">
+                        <input type="hidden" id="qImage">
+                        <div id="imagePreviewContainer" style="margin-top: 10px; display: none;">
+                            <img id="imagePreview" src="" alt="Selected Image Preview" style="max-width: 100%; max-height: 200px; border-radius: 6px; border: 1px solid #ccc; object-fit: cover;">
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label for="qTime">Publishing Time</label>
+                        <input type="time" id="qTime" required>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="qVideoFile">Upload Video from Laptop</label>
+                    <input type="file" id="qVideoFile" accept="video/*">
+                    <input type="hidden" id="qVideo">
+                    <div id="videoPreviewContainer" style="margin-top: 10px; display: none;">
+                        <video id="videoPreview" src="" controls style="max-width: 100%; max-height: 220px; border-radius: 6px; border: 1px solid #ccc;"></video>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label>Story Coverage / Report</label>
+                    <div class="rich-editor-container">
+                        <div class="rich-editor-toolbar">
+                            <button type="button" class="btn btn-sm btn-outline" id="richBoldBtn"><b>B</b></button>
+                            <button type="button" class="btn btn-sm btn-outline" id="richItalicBtn"><i>I</i></button>
+                            <button type="button" class="btn btn-sm btn-outline" id="richListBtn">• List</button>
+                        </div>
+                        <div id="richEditor" class="rich-editor" contenteditable="true"></div>
+                    </div>
+                </div>
+
+                <div class="admin-form-actions">
+                    <button type="submit" class="btn btn-primary">Publish News</button>
+                    <button type="button" id="saveDraftBtn" class="btn btn-outline">Save as Draft</button>
+                    <button type="button" id="loadDraftBtn" class="btn btn-outline">Load Saved Draft</button>
+                </div>
+            </form>
+        </section>
+
+        <!-- RECENT PUBLISHED STORIES (FOR QUICK DELETE) -->
+        <section id="adminStoriesSection" class="paper-sheet hidden" style="margin-top: 24px;">
+            <h3 class="edition-title" style="font-size: 1.35rem; margin-bottom: 14px;">Published Stories</h3>
+            <div id="adminStoriesList"></div>
+        </section>
+
+    </main>
+
+    <script src="admin.js"></script>
+</body>
+
+</html>

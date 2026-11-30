@@ -42,7 +42,8 @@ body.dark-mode .paper-sheet,
 body.dark-mode .admin-section,
 body.dark-mode .modal-content,
 body.dark-mode .news-grid-card,
-body.dark-mode .pricing-card {
+body.dark-mode .pricing-card,
+body.dark-mode .news-side-visual {
     background-color: var(--bg-card);
     color: var(--color-text-dark);
     border-color: var(--border-subtle);
@@ -445,8 +446,26 @@ body.dark-mode::before {
 }
 
 .masthead {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
     text-align: center;
     padding: 16px 0 10px 0;
+}
+
+.masthead-center {
+    flex: 1;
+    min-width: 0;
+}
+
+.masthead-side-img {
+    width: 150px;
+    height: 76px;
+    object-fit: cover;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border-subtle);
+    flex-shrink: 0;
 }
 
 .logo-link {
@@ -616,12 +635,38 @@ body.dark-mode::before {
 }
 
 /* ==========================================================================
-   MAIN CONTAINER & PRICING SECTION
+   MAIN CONTAINER, SIDE STAGE & PRICING SECTION
    ========================================================================== */
 .main-container {
     width: 92%;
-    max-width: 1200px;
+    max-width: 1440px;
     margin: 32px auto;
+}
+
+.news-stage {
+    display: grid;
+    grid-template-columns: 140px minmax(0, 1200px) 140px;
+    justify-content: center;
+    gap: 18px;
+    align-items: start;
+}
+
+.news-side-visual {
+    position: sticky;
+    top: 20px;
+    background: var(--bg-card);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-md);
+    padding: 8px;
+    box-shadow: var(--shadow-paper);
+}
+
+.news-side-visual img {
+    width: 100%;
+    height: 240px;
+    object-fit: cover;
+    border-radius: var(--radius-sm);
+    display: block;
 }
 
 .paper-sheet {
@@ -1210,6 +1255,16 @@ body.dark-mode .form-group select {
    RESPONSIVE ALIGNMENT: TABLET & MOBILE
    ========================================================================== */
 @media (max-width: 1024px) {
+    .masthead-side-img,
+    .news-side-visual {
+        display: none;
+    }
+
+    .news-stage {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 0;
+    }
+
     .newspaper-header {
         padding: 14px 18px;
     }

@@ -1,5 +1,4 @@
 const PROD_BACKEND_URL = "https://question-tv-backend.onrender.com";
-
 const BASE_URL = window.location.hostname === "127.0.0.1" || window.location.hostname === "localhost"
     ? "http://127.0.0.1:8000"
     : PROD_BACKEND_URL;
@@ -16,12 +15,11 @@ let previousQuestions = [];
 let currentIndex = 0;
 let viewingPreviousMonth = false;
 let currentSelectedDate = getLocalDateString();
-let isAdmin = localStorage.getItem("isAdmin") === "true";
 let searchQuery = "";
 let statusTimeout;
-let autoSyncTime = true;
 
 // DOM ELEMENTS
+const newsStageWrapper = document.getElementById("newsStageWrapper");
 const newsGridContainer = document.getElementById("newsGridContainer") || document.getElementById("newsGrid") || document.getElementById("newsContainer") || document.querySelector(".news-grid");
 const editionSection = document.getElementById("editionSection");
 const pricingSection = document.getElementById("pricingSection");
@@ -40,8 +38,6 @@ const backToNewsBtn = document.getElementById("backToNewsBtn");
 const subscribeNowMainBtn = document.getElementById("subscribeNowMainBtn");
 const freeTierSelectBtn = document.getElementById("freeTierSelectBtn");
 
-const addQuestionForm = document.getElementById("addQuestionForm");
-const deleteQuestionButton = document.getElementById("deleteQuestionButton");
 const headerDate = document.getElementById("headerDate");
 const bylineDate = document.getElementById("bylineDate");
 const bylineAuthor = document.getElementById("bylineAuthor");
@@ -49,30 +45,6 @@ const bylineCategory = document.getElementById("bylineCategory");
 const metaBadge = document.getElementById("metaBadge");
 const viewCountBadge = document.getElementById("viewCountBadge");
 const actionStatusMessage = document.getElementById("actionStatusMessage");
-
-const qDateInput = document.getElementById("qDate");
-const qDistrictInput = document.getElementById("qDistrict");
-const qTimeInput = document.getElementById("qTime");
-const qTitleInput = document.getElementById("qTitle");
-const qAuthorInput = document.getElementById("qAuthor");
-const qCategoryInput = document.getElementById("qCategory");
-const qLanguageInput = document.getElementById("qLanguage");
-const qImageInput = document.getElementById("qImage");
-const qImageFileInput = document.getElementById("qImageFile");
-const imagePreviewContainer = document.getElementById("imagePreviewContainer");
-const imagePreview = document.getElementById("imagePreview");
-
-const qVideoInput = document.getElementById("qVideo");
-const qVideoFileInput = document.getElementById("qVideoFile");
-const videoPreviewContainer = document.getElementById("videoPreviewContainer");
-const videoPreview = document.getElementById("videoPreview");
-
-// Auth DOM
-const adminLoginTrigger = document.getElementById("adminLoginTrigger");
-const adminLogoutTrigger = document.getElementById("adminLogoutTrigger");
-const loginModal = document.getElementById("loginModal");
-const closeModal = document.getElementById("closeModal");
-const loginForm = document.getElementById("loginForm");
 
 // Saved Stories Modal DOM
 const viewSavedBtn = document.getElementById("viewSavedBtn");
@@ -87,9 +59,16 @@ const searchInput = document.getElementById("searchInput");
 const categoryPills = document.getElementById("categoryPills");
 const commentsList = document.getElementById("commentsList");
 const commentForm = document.getElementById("commentForm");
-const richEditor = document.getElementById("richEditor");
 const langControls = document.getElementById("langControls");
 const recommendedSidebarList = document.getElementById("recommendedSidebarList");
+
+function setNewsStageVisible(visible) {
+    if (newsStageWrapper) {
+        newsStageWrapper.style.display = visible ? "" : "none";
+    } else if (newsGridContainer && newsGridContainer.parentNode) {
+        newsGridContainer.parentNode.style.display = visible ? "block" : "none";
+    }
+}
 
 function getLocalDateString(dateObj = new Date()) {
     const year = dateObj.getFullYear();
@@ -98,59 +77,32 @@ function getLocalDateString(dateObj = new Date()) {
     return `${year}-${month}-${day}`;
 }
 
-function getCurrentTimeString(dateObj = new Date()) {
-    const hours = String(dateObj.getHours()).padStart(2, "0");
-    const minutes = String(dateObj.getMinutes()).padStart(2, "0");
-    return `${hours}:${minutes}`;
-}
-
-function syncLiveDateAndTime() {
+function syncLiveDate() {
     const now = new Date();
     const currentDateStr = getLocalDateString(now);
-    const currentTimeStr = getCurrentTimeString(now);
 
     if (currentSelectedDate !== currentDateStr) {
         currentSelectedDate = currentDateStr;
     }
 
     if (headerDate) headerDate.textContent = `DATE: ${currentDateStr}`;
-    if (qDateInput) qDateInput.value = currentDateStr;
-    if (autoSyncTime && qTimeInput) {
-        qTimeInput.value = currentTimeStr;
-    }
 }
 
 function startLiveClock() {
-    syncLiveDateAndTime();
-    setInterval(syncLiveDateAndTime, 1000);
-}
-
-// Helper to convert laptop file to Base64
-function readFileAsBase64(file) {
-    return new Promise((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onload = () => resolve(reader.result);
-        reader.onerror = (error) => reject(error);
-        reader.readAsDataURL(file);
-    });
+    syncLiveDate();
+    setInterval(syncLiveDate, 1000);
 }
 
 // Initialization execution
 function initApp() {
     initTheme();
     startLiveClock();
-    applyRolePermissions();
-    setupTimeInputListeners();
-    setupAuthEventListeners();
     setupUserInteractionButtons();
     setupSavedStoriesModal();
     setupSearchAndCategory();
     setupLanguageSelector();
     setupCommentsSystem();
-    setupRichTextEditor();
-    setupDraftsSystem();
     setupPricingNavigation();
-    setupMediaPreviewListeners();
     updateSavedCount();
     syncUIWithSavedPreferences();
 
@@ -163,65 +115,10 @@ if (document.readyState === "loading") {
     initApp();
 }
 
-function setupTimeInputListeners() {
-    if (qTimeInput) {
-        qTimeInput.addEventListener("input", () => {
-            autoSyncTime = false;
-        });
-        qTimeInput.addEventListener("change", () => {
-            autoSyncTime = false;
-        });
-    }
-}
-
-function updateVideoPreview(src) {
-    if (!videoPreviewContainer || !videoPreview) return;
-    if (src && src.trim() !== "") {
-        videoPreview.src = src.trim();
-        videoPreviewContainer.style.display = "block";
-    } else {
-        videoPreview.removeAttribute("src");
-        videoPreview.load();
-        videoPreviewContainer.style.display = "none";
-    }
-}
-
-function setupMediaPreviewListeners() {
-    if (qImageFileInput) {
-        qImageFileInput.addEventListener("change", async function () {
-            if (this.files && this.files[0]) {
-                const base64Str = await readFileAsBase64(this.files[0]);
-                if (qImageInput) qImageInput.value = base64Str;
-                if (imagePreview) imagePreview.src = base64Str;
-                if (imagePreviewContainer) imagePreviewContainer.style.display = "block";
-            } else {
-                if (qImageInput) qImageInput.value = "";
-                if (imagePreview) imagePreview.src = "";
-                if (imagePreviewContainer) imagePreviewContainer.style.display = "none";
-            }
-        });
-    }
-
-    if (qVideoFileInput) {
-        qVideoFileInput.addEventListener("change", async function () {
-            if (this.files && this.files[0]) {
-                const base64Video = await readFileAsBase64(this.files[0]);
-                if (qVideoInput) qVideoInput.value = base64Video;
-                updateVideoPreview(base64Video);
-            } else {
-                if (qVideoInput) qVideoInput.value = "";
-                updateVideoPreview("");
-            }
-        });
-    }
-}
-
 function setupPricingNavigation() {
     if (pricingNavBtn) {
         pricingNavBtn.addEventListener("click", () => {
-            if (newsGridContainer && newsGridContainer.parentNode) {
-                newsGridContainer.parentNode.style.display = "none";
-            }
+            setNewsStageVisible(false);
             if (editionSection) editionSection.classList.add("hidden");
             if (pricingSection) pricingSection.classList.remove("hidden");
             window.scrollTo({ top: 0, behavior: "smooth" });
@@ -252,9 +149,7 @@ function setupPricingNavigation() {
 function resetToMainNewsGrid() {
     if (pricingSection) pricingSection.classList.add("hidden");
     if (editionSection) editionSection.classList.add("hidden");
-    if (newsGridContainer && newsGridContainer.parentNode) {
-        newsGridContainer.parentNode.style.display = "block";
-    }
+    setNewsStageVisible(true);
     window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
@@ -307,6 +202,15 @@ function updateMastheadForLanguage(lang) {
     }
 }
 
+function reorderLanguageButtons(activeLang) {
+    if (!langControls) return;
+    const buttons = Array.from(langControls.querySelectorAll(".lang-btn"));
+    const activeBtn = buttons.find(b => b.getAttribute("data-lang") === activeLang);
+    if (activeBtn) {
+        langControls.prepend(activeBtn);
+    }
+}
+
 function syncUIWithSavedPreferences() {
     if (langControls) {
         document.querySelectorAll(".lang-btn").forEach(btn => {
@@ -316,6 +220,7 @@ function syncUIWithSavedPreferences() {
                 btn.classList.remove("active");
             }
         });
+        reorderLanguageButtons(selectedLanguage);
     }
 
     if (categoryPills) {
@@ -326,10 +231,6 @@ function syncUIWithSavedPreferences() {
                 pill.classList.remove("active");
             }
         });
-    }
-
-    if (qLanguageInput) {
-        qLanguageInput.value = selectedLanguage;
     }
 
     updateMastheadForLanguage(selectedLanguage);
@@ -347,10 +248,7 @@ function setupLanguageSelector() {
                 localStorage.setItem("selectedLanguage", lang);
                 document.querySelectorAll(".lang-btn").forEach(b => b.classList.remove("active"));
                 btn.classList.add("active");
-
-                if (qLanguageInput) {
-                    qLanguageInput.value = lang;
-                }
+                reorderLanguageButtons(lang);
 
                 updateMastheadForLanguage(lang);
                 showToast(`Switching language to ${getLanguageName(lang)}...`, "info");
@@ -496,54 +394,6 @@ function applyFilters() {
 function renderEmptyState(msg) {
     if (newsGridContainer) {
         newsGridContainer.innerHTML = `<p style='grid-column: 1/-1; text-align: center; color: var(--color-text-muted); padding: 40px; font-size: 1.1rem;'>${msg}</p>`;
-    }
-}
-
-function applyRolePermissions() {
-    const adminElements = document.querySelectorAll(".admin-only");
-    if (isAdmin) {
-        adminElements.forEach(el => el.classList.remove("hidden"));
-        if (adminLoginTrigger) adminLoginTrigger.classList.add("hidden");
-        if (adminLogoutTrigger) adminLogoutTrigger.classList.remove("hidden");
-        autoSyncTime = true;
-        syncLiveDateAndTime();
-    } else {
-        adminElements.forEach(el => el.classList.add("hidden"));
-        if (adminLoginTrigger) adminLoginTrigger.classList.remove("hidden");
-        if (adminLogoutTrigger) adminLogoutTrigger.classList.add("hidden");
-    }
-}
-
-function setupAuthEventListeners() {
-    if (adminLoginTrigger) {
-        adminLoginTrigger.addEventListener("click", () => loginModal && loginModal.classList.remove("hidden"));
-    }
-    if (closeModal) {
-        closeModal.addEventListener("click", () => loginModal && loginModal.classList.add("hidden"));
-    }
-    if (loginForm) {
-        loginForm.addEventListener("submit", (e) => {
-            e.preventDefault();
-            const passwordInput = document.getElementById("adminPassword");
-            const password = passwordInput ? passwordInput.value : "";
-            if (password === "admin123") {
-                localStorage.setItem("isAdmin", "true");
-                isAdmin = true;
-                if (loginModal) loginModal.classList.add("hidden");
-                applyRolePermissions();
-                showToast("Admin Desk Authenticated!", "success");
-            } else {
-                showToast("Invalid Admin Password!", "error");
-            }
-        });
-    }
-    if (adminLogoutTrigger) {
-        adminLogoutTrigger.addEventListener("click", () => {
-            localStorage.removeItem("isAdmin");
-            isAdmin = false;
-            applyRolePermissions();
-            showToast("Logged out of Admin Desk", "info");
-        });
     }
 }
 
@@ -809,83 +659,6 @@ function loadSavedStoryIntoView(story) {
     window.scrollTo({ top: editionSection.offsetTop - 20, behavior: "smooth" });
 }
 
-function setupRichTextEditor() {
-    const boldBtn = document.getElementById("richBoldBtn");
-    const italicBtn = document.getElementById("richItalicBtn");
-    const listBtn = document.getElementById("richListBtn");
-
-    if (boldBtn) boldBtn.addEventListener("click", () => document.execCommand("bold"));
-    if (italicBtn) italicBtn.addEventListener("click", () => document.execCommand("italic"));
-    if (listBtn) listBtn.addEventListener("click", () => document.execCommand("insertUnorderedList"));
-}
-
-function setupDraftsSystem() {
-    const saveDraftBtn = document.getElementById("saveDraftBtn");
-    const loadDraftBtn = document.getElementById("loadDraftBtn");
-
-    if (saveDraftBtn) {
-        saveDraftBtn.addEventListener("click", async () => {
-            let imgVal = qImageInput ? qImageInput.value.trim() : "";
-            if (qImageFileInput && qImageFileInput.files.length > 0) {
-                imgVal = await readFileAsBase64(qImageFileInput.files[0]);
-            }
-
-            let vidVal = qVideoInput ? qVideoInput.value.trim() : "";
-            if (qVideoFileInput && qVideoFileInput.files.length > 0) {
-                vidVal = await readFileAsBase64(qVideoFileInput.files[0]);
-            }
-
-            const draft = {
-                date: qDateInput ? qDateInput.value : "",
-                district: qDistrictInput ? qDistrictInput.value : "",
-                time: qTimeInput ? qTimeInput.value : getCurrentTimeString(),
-                title: qTitleInput ? qTitleInput.value : "",
-                author: qAuthorInput ? qAuthorInput.value : "",
-                category: qCategoryInput ? qCategoryInput.value : "National",
-                language: qLanguageInput ? qLanguageInput.value : "te",
-                image: imgVal,
-                video: vidVal,
-                description: richEditor ? richEditor.innerHTML : ""
-            };
-            localStorage.setItem("admin_draft", JSON.stringify(draft));
-            showToast("Draft saved successfully!", "success");
-        });
-    }
-
-    if (loadDraftBtn) {
-        loadDraftBtn.addEventListener("click", () => {
-            const draftRaw = localStorage.getItem("admin_draft");
-            if (!draftRaw) {
-                showToast("No saved draft found.", "info");
-                return;
-            }
-            const draft = JSON.parse(draftRaw);
-            autoSyncTime = false;
-            if (qDateInput) qDateInput.value = draft.date || getLocalDateString();
-            if (qDistrictInput) qDistrictInput.value = draft.district || "";
-            if (qTimeInput) qTimeInput.value = draft.time || getCurrentTimeString();
-            if (qTitleInput) qTitleInput.value = draft.title || "";
-            if (qAuthorInput) qAuthorInput.value = draft.author || "";
-            if (qCategoryInput) qCategoryInput.value = draft.category || "National";
-            if (qLanguageInput) qLanguageInput.value = draft.language || "te";
-            if (qImageInput) qImageInput.value = draft.image || "";
-            if (qVideoInput) qVideoInput.value = draft.video || "";
-            if (richEditor) richEditor.innerHTML = draft.description || "";
-
-            if (draft.image) {
-                if (imagePreview) imagePreview.src = draft.image;
-                if (imagePreviewContainer) imagePreviewContainer.style.display = "block";
-            } else {
-                if (imagePreview) imagePreview.src = "";
-                if (imagePreviewContainer) imagePreviewContainer.style.display = "none";
-            }
-
-            updateVideoPreview(draft.video || "");
-            showToast("Draft loaded into form!", "info");
-        });
-    }
-}
-
 function deduplicateQuestions(list) {
     if (!Array.isArray(list)) return [];
     const seenKeys = new Set();
@@ -949,37 +722,11 @@ function renderNewsGrid(list, isArchive = false) {
 
         card.addEventListener("click", () => {
             if (pricingSection) pricingSection.classList.add("hidden");
-            if (newsGridContainer && newsGridContainer.parentNode) {
-                newsGridContainer.parentNode.style.display = "block";
-            }
+            setNewsStageVisible(true);
             if (editionSection) editionSection.classList.remove("hidden");
             currentIndex = index;
             displayCurrentQuestion();
             editionSection.scrollIntoView({ behavior: "smooth", block: "start" });
-
-            if (isAdmin) {
-                autoSyncTime = false;
-                if (qDateInput) qDateInput.value = item.date || getLocalDateString();
-                if (qDistrictInput) qDistrictInput.value = item.district || "";
-                if (qTimeInput) qTimeInput.value = item.time || getCurrentTimeString();
-                if (qTitleInput) qTitleInput.value = item.title || "";
-                if (qAuthorInput) qAuthorInput.value = item.author || "Question TV News Desk";
-                if (qCategoryInput) qCategoryInput.value = item.category || "National";
-                if (qLanguageInput) qLanguageInput.value = item.language || selectedLanguage;
-                if (qImageInput) qImageInput.value = item.image || "";
-                if (qVideoInput) qVideoInput.value = item.video || "";
-                if (richEditor) richEditor.innerHTML = item.description || "";
-
-                if (item.image) {
-                    if (imagePreview) imagePreview.src = item.image;
-                    if (imagePreviewContainer) imagePreviewContainer.style.display = "block";
-                } else {
-                    if (imagePreview) imagePreview.src = "";
-                    if (imagePreviewContainer) imagePreviewContainer.style.display = "none";
-                }
-
-                updateVideoPreview(item.video || "");
-            }
         });
 
         newsGridContainer.appendChild(card);
@@ -1175,9 +922,7 @@ if (previousMonthButton) {
 function resetToCurrentDay() {
     viewingPreviousMonth = false;
     if (pricingSection) pricingSection.classList.add("hidden");
-    if (newsGridContainer && newsGridContainer.parentNode) {
-        newsGridContainer.parentNode.style.display = "block";
-    }
+    setNewsStageVisible(true);
     if (currentDayButtonNav) currentDayButtonNav.classList.add("active");
     if (previousDayButton) previousDayButton.classList.remove("active");
     if (previousMonthButton) previousMonthButton.classList.remove("active");
@@ -1192,91 +937,3 @@ function resetToCurrentDay() {
 
 if (currentDayButton) currentDayButton.addEventListener("click", resetToCurrentDay);
 if (currentDayButtonNav) currentDayButtonNav.addEventListener("click", resetToCurrentDay);
-
-if (addQuestionForm) {
-    addQuestionForm.addEventListener("submit", async function (e) {
-        e.preventDefault();
-
-        let finalImage = qImageInput ? qImageInput.value.trim() : "";
-        let finalVideo = qVideoInput ? qVideoInput.value.trim() : "";
-
-        if (qImageFileInput && qImageFileInput.files.length > 0) {
-            try {
-                finalImage = await readFileAsBase64(qImageFileInput.files[0]);
-            } catch (fileErr) {
-                showToast("Error processing laptop image file.", "error");
-                return;
-            }
-        }
-
-        if (qVideoFileInput && qVideoFileInput.files.length > 0) {
-            try {
-                finalVideo = await readFileAsBase64(qVideoFileInput.files[0]);
-            } catch (videoErr) {
-                showToast("Error processing laptop video file.", "error");
-                return;
-            }
-        }
-
-        const payload = {
-            date: qDateInput && qDateInput.value ? qDateInput.value : getLocalDateString(),
-            district: qDistrictInput && qDistrictInput.value.trim() ? qDistrictInput.value.trim() : "General",
-            time: qTimeInput && qTimeInput.value ? qTimeInput.value : getCurrentTimeString(),
-            title: qTitleInput && qTitleInput.value.trim() ? qTitleInput.value.trim() : "Untitled News",
-            author: qAuthorInput && qAuthorInput.value.trim() ? qAuthorInput.value.trim() : "Question TV News Desk",
-            category: qCategoryInput ? qCategoryInput.value : "National",
-            language: qLanguageInput ? qLanguageInput.value : selectedLanguage,
-            image: finalImage,
-            video: finalVideo,
-            description: richEditor ? richEditor.innerHTML : ""
-        };
-
-        try {
-            const response = await fetch(API_URL, {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify(payload)
-            });
-
-            if (!response.ok) {
-                const errorData = await response.json().catch(() => ({}));
-                throw new Error(errorData.detail || "Failed to publish news");
-            }
-
-            showToast("News published successfully!", "success");
-            addQuestionForm.reset();
-            if (qImageInput) qImageInput.value = "";
-            if (qVideoInput) qVideoInput.value = "";
-            if (richEditor) richEditor.innerHTML = "";
-            autoSyncTime = true;
-            syncLiveDateAndTime();
-            if (qLanguageInput) qLanguageInput.value = selectedLanguage;
-            if (imagePreviewContainer) imagePreviewContainer.style.display = "none";
-            if (imagePreview) imagePreview.src = "";
-            updateVideoPreview("");
-
-            await loadQuestions(currentSelectedDate);
-        } catch (error) {
-            console.error("Publishing Error:", error);
-            showToast(`Failed to publish: ${error.message}`, "error");
-        }
-    });
-}
-
-if (deleteQuestionButton) {
-    deleteQuestionButton.addEventListener("click", async function () {
-        if (filteredQuestions.length === 0) return;
-        const currentQuestion = filteredQuestions[currentIndex];
-        if (!confirm(`Are you sure you want to delete "${currentQuestion.title}"?`)) return;
-
-        try {
-            const response = await fetch(`${API_URL}/${currentQuestion.id}`, { method: "DELETE" });
-            if (!response.ok) throw new Error("Failed to delete news");
-            showToast("News removed successfully!", "success");
-            await loadQuestions(currentSelectedDate);
-            if (editionSection) editionSection.classList.add("hidden");
-        } catch (error) {
-            showToast("Failed to remove news.", "error");
-        }
-    });
-}
