@@ -37,6 +37,7 @@ body.dark-mode {
 }
 
 body.dark-mode .newspaper-header,
+body.dark-mode .newspaper-footer,
 body.dark-mode .newspaper-article,
 body.dark-mode .paper-sheet,
 body.dark-mode .admin-section,
@@ -179,7 +180,8 @@ body.dark-mode .nav-item:hover {
 }
 
 body.dark-mode .byline-bar,
-body.dark-mode .section-header {
+body.dark-mode .section-header,
+body.dark-mode .footer-bottom {
     border-color: #333333;
 }
 
@@ -226,7 +228,7 @@ body {
 }
 
 /* ==========================================================================
-   OUTER SIDE-SPACE NEWS BACKGROUND
+   MINIMAL OUTER SIDE-SPACE NEWS BACKGROUND
    ========================================================================== */
 body::before {
     content: "";
@@ -236,7 +238,7 @@ body::before {
     pointer-events: none;
     background-image:
         linear-gradient(rgba(247, 246, 242, 0.86), rgba(247, 246, 242, 0.86)),
-        url("https://images.pexels.com/photos/29556470/pexels-photo-29556470.jpeg");
+        url("Assets/newspaper-bg.jpeg");
     background-size: cover;
     background-position: center;
     background-repeat: no-repeat;
@@ -245,7 +247,7 @@ body::before {
 body.dark-mode::before {
     background-image:
         linear-gradient(rgba(18, 18, 18, 0.90), rgba(18, 18, 18, 0.90)),
-        url("https://images.pexels.com/photos/29556470/pexels-photo-29556470.jpeg");
+        url("Assets/newspaper-bg.jpeg");
 }
 
 .hidden {
@@ -515,8 +517,9 @@ body.dark-mode::before {
     width: 150px;
     height: 76px;
     object-fit: cover;
+    opacity: 0.85;
     border-radius: var(--radius-sm);
-    border: 1px solid var(--border-subtle);
+    border: 1px solid #e2e2e2;
     flex-shrink: 0;
 }
 
@@ -1378,6 +1381,89 @@ body.dark-mode .form-group select {
 }
 
 /* ==========================================================================
+   NEWSPAPER FOOTER
+   ========================================================================== */
+.newspaper-footer {
+    background: var(--bg-card);
+    border-top: 4px double var(--primary-red);
+    padding: 24px 28px 18px 28px;
+    margin-top: 40px;
+    color: var(--color-text-dark);
+}
+
+.footer-inner {
+    max-width: 1440px;
+    margin: 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    flex-wrap: wrap;
+    padding-bottom: 16px;
+}
+
+.footer-logo-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.footer-logo-img {
+    width: 34px;
+    height: 34px;
+    object-fit: contain;
+    border-radius: 50%;
+    border: 1.5px solid var(--primary-red);
+}
+
+.footer-title {
+    font-family: var(--font-serif);
+    font-size: 1.25rem;
+    font-weight: 900;
+    color: var(--primary-red);
+    letter-spacing: 1px;
+}
+
+.footer-tagline {
+    font-size: 0.85rem;
+    color: var(--color-text-muted);
+    margin-top: 4px;
+}
+
+.footer-links {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    flex-wrap: wrap;
+}
+
+.footer-link {
+    text-decoration: none;
+    font-size: 0.85rem;
+    font-weight: 700;
+    color: var(--color-text-dark);
+    transition: color 0.2s ease;
+}
+
+.footer-link:hover {
+    color: var(--primary-red);
+}
+
+.footer-bottom {
+    max-width: 1440px;
+    margin: 0 auto;
+    padding-top: 12px;
+    border-top: 1px solid #e2e2e2;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    font-size: 0.8rem;
+    color: var(--color-text-muted);
+}
+
+/* ==========================================================================
    MODALS
    ========================================================================== */
 .modal {
@@ -1558,6 +1644,18 @@ body.dark-mode .form-group select {
 @media (max-width: 640px) {
     .newspaper-header {
         padding: 10px 12px;
+    }
+
+    .newspaper-footer {
+        padding: 18px 14px 14px 14px;
+        margin-top: 24px;
+    }
+
+    .footer-inner,
+    .footer-bottom {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 10px;
     }
 
     .issue-details {
