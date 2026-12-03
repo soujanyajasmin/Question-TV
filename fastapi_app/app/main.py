@@ -1,10 +1,20 @@
 import os
-from pathlib import Path
 from contextlib import asynccontextmanager
-from fastapi import FastAPI, Request
+from pathlib import Path
+
+from dotenv import load_dotenv
+from fastapi import Depends, FastAPI, HTTPException, Request, status
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse
+from pydantic import BaseModel, EmailStr
+
+# Load fastapi_app/.env before reading environment variables
+ENV_PATH = Path(__file__).resolve().parent.parent / ".env"
+load_dotenv(dotenv_path=ENV_PATH)
+
+from app.auth import create_admin_token, require_admin, verify_admin_credentials
 from app.database.database import init_db
+from app.email_service import send_smtp_email
 from app.routers import questions
 
 
@@ -31,6 +41,16 @@ ADMIN_PORTAL_URL = os.getenv("ADMIN_PORTAL_URL", "").strip()
 ADMIN_HTML_PATH = Path(__file__).resolve().parent / "admin.html"
 
 
+class LoginRequest(BaseModel):
+    email: EmailStr
+    password: str
+
+
+class NotifyRequest(BaseModel):
+    subject: str
+    message: str
+
+
 @app.get("/")
 def read_root():
     return {"status": "ok", "message": "Question TV API is running successfully!"}
@@ -38,8 +58,6 @@ def read_root():
 
 @app.get("/admin/link")
 def generate_admin_link(request: Request):
-    # Set ADMIN_PORTAL_URL in Render/env if admin.html is hosted on your frontend domain;
-    # otherwise it generates the /admin route on the active backend URL.
     if ADMIN_PORTAL_URL:
         admin_url = ADMIN_PORTAL_URL
     else:
@@ -57,3 +75,51 @@ def serve_admin_desk():
         status_code=404,
         content={"detail": "admin.html not found on backend. Open your hosted admin.html URL directly."},
     )
+
+
+@app.post("/api/v1/admin/login")
+def admin_login(data: LoginRequest):
+    if not verify_admin_credentials(data.email, data.password):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid admin email or password.",
+        )
+
+    token = create_admin_token(data.email)
+
+    notify_raw = os.getenv("NOTIFY_EMAILS", os.getenv("ADMIN_EMAIL", ""))
+    recipients = [addr.strip() for addr in notify_raw.split(",") if addr.strip()]
+    if recipients:
+        send_smtp_email(
+            to_addresses=recipients,
+            subject="Question TV Admin Login Alert",
+            body=f"Admin login succeeded for {data.email}.",
+        )
+
+    return {
+        "access_token": token,
+        "token_type": "bearer",
+        "admin_email": data.email.strip().lower(),
+    }
+
+
+@app.get("/api/v1/admin/me")
+def admin_profile(admin: dict = Depends(require_admin)):
+    return {"authenticated": True, "admin": admin["sub"], "role": admin["role"]}
+
+
+@app.post("/api/v1/admin/send-test-email")
+def admin_send_test_email(data: NotifyRequest, admin: dict = Depends(require_admin)):
+    notify_raw = os.getenv("NOTIFY_EMAILS", os.getenv("ADMIN_EMAIL", ""))
+    recipients = [addr.strip() for addr in notify_raw.split(",") if addr.strip()]
+    ok, info = send_smtp_email(
+        to_addresses=recipients,
+        subject=data.subject,
+        body=f"Sent by admin: {admin['sub']}\n\n{data.message}",
+    )
+    if not ok:
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail=info,
+        )
+    return {"sent": True, "detail": info, "recipients": recipients}

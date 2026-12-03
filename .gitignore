@@ -1,0 +1,33 @@
+# Environment & secrets
+.env
+.env.*
+fastapi_app/.env
+*.pem
+*.key
+
+# Python & FastAPI
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+.venv/
+venv/
+env/
+build/
+dist/
+
+# Local SQLite database
+*.db
+*.sqlite
+*.sqlite3
+fastapi_app/*.db
+
+# Logs & temporary files
+*.log
+*.tmp
+
+# Editors & OS
+.vscode/
+.DS_Store
+Thumbs.db

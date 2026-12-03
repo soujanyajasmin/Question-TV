@@ -3,9 +3,12 @@ const BASE_URL = window.location.hostname === "127.0.0.1" || window.location.hos
     ? "http://127.0.0.1:8000"
     : PROD_BACKEND_URL;
 const API_URL = `${BASE_URL}/questions`;
+const ADMIN_LOGIN_URL = `${BASE_URL}/api/v1/admin/login`;
+const ADMIN_EMAIL = "questiontvtelugu@gmail.com";
 
 const SESSION_DURATION_MS = 30 * 60 * 1000; // Half an hour (30 minutes)
 const SESSION_EXPIRY_KEY = "qtv_admin_session_expires_at";
+const ADMIN_TOKEN_KEY = "qtv_admin_access_token";
 
 let sessionTimeoutId = null;
 let isAdmin = hasValidSession();
@@ -46,6 +49,18 @@ const videoPreviewContainer = document.getElementById("videoPreviewContainer");
 const videoPreview = document.getElementById("videoPreview");
 const richEditor = document.getElementById("richEditor");
 
+function getAdminToken() {
+    return sessionStorage.getItem(ADMIN_TOKEN_KEY) || "";
+}
+
+function getAuthHeaders(extraHeaders = {}) {
+    const token = getAdminToken();
+    return {
+        ...extraHeaders,
+        ...(token ? { Authorization: `Bearer ${token}` } : {})
+    };
+}
+
 function hasValidSession() {
     const expiryRaw = localStorage.getItem(SESSION_EXPIRY_KEY);
     if (!expiryRaw) {
@@ -56,6 +71,7 @@ function hasValidSession() {
     if (!Number.isFinite(expiryTime) || Date.now() >= expiryTime) {
         localStorage.removeItem(SESSION_EXPIRY_KEY);
         localStorage.removeItem("isAdmin");
+        sessionStorage.removeItem(ADMIN_TOKEN_KEY);
         return false;
     }
     return true;
@@ -78,10 +94,13 @@ function scheduleSessionExpiry() {
     }, remaining);
 }
 
-function startAdminSession() {
+function startAdminSession(accessToken = "") {
     const expiresAt = Date.now() + SESSION_DURATION_MS;
     localStorage.setItem(SESSION_EXPIRY_KEY, String(expiresAt));
     localStorage.setItem("isAdmin", "true");
+    if (accessToken) {
+        sessionStorage.setItem(ADMIN_TOKEN_KEY, accessToken);
+    }
     isAdmin = true;
     scheduleSessionExpiry();
 }
@@ -93,6 +112,7 @@ function logoutAdminSession() {
     }
     localStorage.removeItem(SESSION_EXPIRY_KEY);
     localStorage.removeItem("isAdmin");
+    sessionStorage.removeItem(ADMIN_TOKEN_KEY);
     isAdmin = false;
     resetEditorToCreateMode();
     updateAdminVisibility();
@@ -190,7 +210,7 @@ function startEditingStory(story) {
     updateImagePreview(story.image || "");
     updateVideoPreview(story.video || "");
 
-    if (adminFormHeading) adminFormHeading.textContent = `Edit Story`;
+    if (adminFormHeading) adminFormHeading.textContent = "Edit Story";
     if (submitNewsBtn) submitNewsBtn.textContent = "Update News";
     cancelEditBtn?.classList.remove("hidden");
 
@@ -295,7 +315,15 @@ async function loadAdminStories() {
             btn.addEventListener("click", async () => {
                 const id = btn.getAttribute("data-id");
                 if (!confirm("Delete this story?")) return;
-                const delRes = await fetch(`${API_URL}/${id}`, { method: "DELETE" });
+                const delRes = await fetch(`${API_URL}/${id}`, {
+                    method: "DELETE",
+                    headers: getAuthHeaders()
+                });
+                if (delRes.status === 401 || delRes.status === 403) {
+                    logoutAdminSession();
+                    alert("Session expired or unauthorized. Please log in again.");
+                    return;
+                }
                 if (delRes.ok) {
                     if (String(editingStoryId) === String(id)) {
                         resetEditorToCreateMode();
@@ -386,16 +414,32 @@ document.addEventListener("DOMContentLoaded", () => {
     });
 });
 
-adminLoginForm?.addEventListener("submit", (e) => {
+adminLoginForm?.addEventListener("submit", async (e) => {
     e.preventDefault();
     const pwdInput = document.getElementById("adminPassword");
     const pwd = pwdInput?.value || "";
-    if (pwd === "admin123") {
+
+    try {
+        const response = await fetch(ADMIN_LOGIN_URL, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+                email: ADMIN_EMAIL,
+                password: pwd
+            })
+        });
+
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) {
+            alert(data.detail || "Invalid Admin Password!");
+            return;
+        }
+
         if (pwdInput) pwdInput.value = "";
-        startAdminSession();
+        startAdminSession(data.access_token || "");
         updateAdminVisibility();
-    } else {
-        alert("Invalid Admin Password!");
+    } catch (error) {
+        alert("Unable to reach backend server for admin login.");
     }
 });
 
@@ -434,16 +478,21 @@ addQuestionForm?.addEventListener("submit", async (e) => {
         const targetUrl = isEditing ? `${API_URL}/${editingStoryId}` : API_URL;
         let response = await fetch(targetUrl, {
             method: isEditing ? "PUT" : "POST",
-            headers: { "Content-Type": "application/json" },
+            headers: getAuthHeaders({ "Content-Type": "application/json" }),
             body: JSON.stringify(payload)
         });
 
         if (isEditing && response.status === 405) {
             response = await fetch(targetUrl, {
                 method: "PATCH",
-                headers: { "Content-Type": "application/json" },
+                headers: getAuthHeaders({ "Content-Type": "application/json" }),
                 body: JSON.stringify(payload)
             });
+        }
+
+        if (response.status === 401 || response.status === 403) {
+            logoutAdminSession();
+            throw new Error("Admin session expired or unauthorized. Please log in again.");
         }
 
         if (!response.ok) {
