@@ -1,14 +1,15 @@
 from datetime import date, timedelta
 from typing import Optional
-from fastapi import APIRouter, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel
+from app.auth import require_admin
 from app.database.database import get_connection
 
 router = APIRouter()
 
 
 class QuestionSchema(BaseModel):
-    date: Optional[str] = str(date.today())
+    date: Optional[str] = None
     district: Optional[str] = ""
     time: Optional[str] = ""
     question_number: Optional[int] = 1
@@ -42,7 +43,7 @@ def ensure_columns(cursor):
         cursor.execute("ALTER TABLE questions ADD COLUMN is_premium BOOLEAN DEFAULT 0")
 
     cursor.execute("""
-        CREATE UNIQUE INDEX IF NOT EXISTS idx_questions_date_num_lang 
+        CREATE UNIQUE INDEX IF NOT EXISTS idx_questions_date_num_lang
         ON questions(date, question_number, language)
     """)
 
@@ -197,11 +198,12 @@ def get_previous_month_questions(target_month: Optional[str] = Query(None)):
 
 
 @router.post("/questions")
-def create_question(payload: QuestionSchema):
+def create_question(payload: QuestionSchema, _admin=Depends(require_admin)):
     connection = get_connection()
     cursor = connection.cursor()
     ensure_columns(cursor)
 
+    story_date = payload.date or date.today().isoformat()
     lang_code = normalize_language(payload.language)
     video_val = payload.video or payload.live_video or ""
 
@@ -221,7 +223,7 @@ def create_question(payload: QuestionSchema):
                 live_video = EXCLUDED.live_video,
                 is_premium = EXCLUDED.is_premium
         """, (
-            payload.date,
+            story_date,
             payload.district,
             payload.time,
             payload.question_number,
@@ -247,8 +249,63 @@ def create_question(payload: QuestionSchema):
     return {"message": "Question saved successfully", "id": new_id}
 
 
+@router.put("/questions/{question_id}")
+def update_question(question_id: int, payload: QuestionSchema, _admin=Depends(require_admin)):
+    connection = get_connection()
+    cursor = connection.cursor()
+    ensure_columns(cursor)
+
+    story_date = payload.date or date.today().isoformat()
+    lang_code = normalize_language(payload.language)
+    video_val = payload.video or payload.live_video or ""
+
+    try:
+        cursor.execute("""
+            UPDATE questions
+            SET date = ?,
+                district = ?,
+                time = ?,
+                title = ?,
+                category = ?,
+                language = ?,
+                author = ?,
+                image = ?,
+                video = ?,
+                description = ?,
+                live_video = ?,
+                is_premium = ?
+            WHERE id = ?
+        """, (
+            story_date,
+            payload.district,
+            payload.time,
+            payload.title,
+            payload.category,
+            lang_code,
+            payload.author,
+            payload.image,
+            video_val,
+            payload.description,
+            payload.live_video,
+            1 if payload.is_premium else 0,
+            question_id,
+        ))
+        connection.commit()
+        rows_affected = cursor.rowcount
+    except Exception as e:
+        connection.rollback()
+        raise HTTPException(status_code=400, detail=f"Database error: {str(e)}")
+    finally:
+        connection.close()
+
+    if rows_affected == 0:
+        raise HTTPException(status_code=404, detail="Question not found")
+
+    return {"message": "Question updated successfully", "id": question_id}
+
+
 @router.delete("/questions/{question_id}")
-def delete_question(question_id: int):
+def delete_question(question_id: int, _admin=Depends(require_admin)):
     connection = get_connection()
     cursor = connection.cursor()
 

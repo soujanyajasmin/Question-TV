@@ -8,11 +8,16 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse
 from pydantic import BaseModel, EmailStr
 
-# Load fastapi_app/.env before reading environment variables
 ENV_PATH = Path(__file__).resolve().parent.parent / ".env"
 load_dotenv(dotenv_path=ENV_PATH)
 
-from app.auth import create_admin_token, require_admin, verify_admin_credentials
+from app.auth import (
+    create_admin_token,
+    generate_and_store_login_code,
+    require_admin,
+    verify_admin_credentials,
+    verify_and_consume_login_code,
+)
 from app.database.database import init_db
 from app.email_service import send_smtp_email
 from app.routers import questions
@@ -20,7 +25,6 @@ from app.routers import questions
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    # initialize database tables, migrations, and sample data on startup
     init_db()
     yield
 
@@ -38,12 +42,17 @@ app.add_middleware(
 app.include_router(questions.router)
 
 ADMIN_PORTAL_URL = os.getenv("ADMIN_PORTAL_URL", "").strip()
-ADMIN_HTML_PATH = Path(__file__).resolve().parent / "admin.html"
+ADMIN_HTML_PATH = Path(__file__).resolve().parent.parent.parent / "admin.html"
 
 
 class LoginRequest(BaseModel):
     email: EmailStr
     password: str
+
+
+class VerifyCodeRequest(BaseModel):
+    email: EmailStr
+    code: str
 
 
 class NotifyRequest(BaseModel):
@@ -85,6 +94,45 @@ def admin_login(data: LoginRequest):
             detail="Invalid admin email or password.",
         )
 
+    code = generate_and_store_login_code(data.email, expiry_minutes=5)
+
+    notify_raw = os.getenv("NOTIFY_EMAILS", os.getenv("ADMIN_EMAIL", ""))
+    recipients = [addr.strip() for addr in notify_raw.split(",") if addr.strip()]
+    if data.email.strip() not in recipients:
+        recipients.append(data.email.strip())
+
+    sent, info = send_smtp_email(
+        to_addresses=recipients,
+        subject="Question TV Admin Verification Code",
+        body=(
+            f"Admin login verification requested for {data.email}.\n"
+            f"Your 3-digit verification code is: {code}\n"
+            f"This code expires in 5 minutes."
+        ),
+    )
+
+    if not sent:
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail=f"Failed to send verification code email: {info}",
+        )
+
+    return {
+        "code_sent": True,
+        "message": "3-digit verification code generated, saved, and sent via email.",
+        "admin_email": data.email.strip().lower(),
+    }
+
+
+@app.post("/api/v1/admin/verify-code")
+def admin_verify_code(data: VerifyCodeRequest):
+    valid, message = verify_and_consume_login_code(data.email, data.code)
+    if not valid:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail=message,
+        )
+
     token = create_admin_token(data.email)
 
     notify_raw = os.getenv("NOTIFY_EMAILS", os.getenv("ADMIN_EMAIL", ""))
@@ -93,7 +141,7 @@ def admin_login(data: LoginRequest):
         send_smtp_email(
             to_addresses=recipients,
             subject="Question TV Admin Login Alert",
-            body=f"Admin login succeeded for {data.email}.",
+            body=f"Admin login succeeded for {data.email} after code verification.",
         )
 
     return {

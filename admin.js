@@ -4,6 +4,7 @@ const BASE_URL = window.location.hostname === "127.0.0.1" || window.location.hos
     : PROD_BACKEND_URL;
 const API_URL = `${BASE_URL}/questions`;
 const ADMIN_LOGIN_URL = `${BASE_URL}/api/v1/admin/login`;
+const ADMIN_VERIFY_CODE_URL = `${BASE_URL}/api/v1/admin/verify-code`;
 const ADMIN_EMAIL = "questiontvtelugu@gmail.com";
 
 const SESSION_DURATION_MS = 30 * 60 * 1000; // Half an hour (30 minutes)
@@ -24,6 +25,9 @@ const adminStoriesSection = document.getElementById("adminStoriesSection");
 const adminStoriesList = document.getElementById("adminStoriesList");
 const adminStoryPreview = document.getElementById("adminStoryPreview");
 const adminLoginForm = document.getElementById("adminLoginForm");
+const adminCodeForm = document.getElementById("adminCodeForm");
+const backToPasswordBtn = document.getElementById("backToPasswordBtn");
+const codeSentNotice = document.getElementById("codeSentNotice");
 const adminLogoutBtn = document.getElementById("adminLogoutBtn");
 const adminThemeBtn = document.getElementById("adminThemeBtn");
 const addQuestionForm = document.getElementById("addQuestionForm");
@@ -105,6 +109,26 @@ function startAdminSession(accessToken = "") {
     scheduleSessionExpiry();
 }
 
+function showPasswordStep() {
+    adminLoginForm?.reset();
+    adminCodeForm?.reset();
+    adminLoginForm?.classList.remove("hidden");
+    adminCodeForm?.classList.add("hidden");
+    const adminPasswordInput = document.getElementById("adminPassword");
+    const togglePasswordBtn = document.getElementById("togglePasswordBtn");
+    if (adminPasswordInput) adminPasswordInput.type = "password";
+    if (togglePasswordBtn) togglePasswordBtn.textContent = "👁️";
+}
+
+function showCodeStep(emailText = ADMIN_EMAIL) {
+    adminLoginForm?.classList.add("hidden");
+    adminCodeForm?.classList.remove("hidden");
+    if (codeSentNotice) {
+        codeSentNotice.textContent = `3-digit code sent to ${emailText}. Enter it below to open the Admin Desk.`;
+    }
+    document.getElementById("adminOtpCode")?.focus();
+}
+
 function logoutAdminSession() {
     if (sessionTimeoutId) {
         clearTimeout(sessionTimeoutId);
@@ -114,6 +138,7 @@ function logoutAdminSession() {
     localStorage.removeItem("isAdmin");
     sessionStorage.removeItem(ADMIN_TOKEN_KEY);
     isAdmin = false;
+    showPasswordStep();
     resetEditorToCreateMode();
     updateAdminVisibility();
 }
@@ -350,6 +375,20 @@ document.addEventListener("DOMContentLoaded", () => {
         scheduleSessionExpiry();
     }
 
+    const togglePasswordBtn = document.getElementById("togglePasswordBtn");
+    const adminPasswordInput = document.getElementById("adminPassword");
+    if (togglePasswordBtn && adminPasswordInput) {
+        togglePasswordBtn.addEventListener("click", () => {
+            const isPassword = adminPasswordInput.type === "password";
+            adminPasswordInput.type = isPassword ? "text" : "password";
+            togglePasswordBtn.textContent = isPassword ? "🙈" : "👁️";
+        });
+    }
+
+    backToPasswordBtn?.addEventListener("click", () => {
+        showPasswordStep();
+    });
+
     cancelEditBtn?.addEventListener("click", () => {
         resetEditorToCreateMode();
     });
@@ -436,10 +475,38 @@ adminLoginForm?.addEventListener("submit", async (e) => {
         }
 
         if (pwdInput) pwdInput.value = "";
+        showCodeStep(data.admin_email || ADMIN_EMAIL);
+    } catch (error) {
+        alert("Unable to reach backend server for admin login.");
+    }
+});
+
+adminCodeForm?.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const codeInput = document.getElementById("adminOtpCode");
+    const code = codeInput?.value.trim() || "";
+
+    try {
+        const response = await fetch(ADMIN_VERIFY_CODE_URL, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+                email: ADMIN_EMAIL,
+                code
+            })
+        });
+
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) {
+            alert(data.detail || "Invalid or expired verification code!");
+            return;
+        }
+
+        showPasswordStep();
         startAdminSession(data.access_token || "");
         updateAdminVisibility();
     } catch (error) {
-        alert("Unable to reach backend server for admin login.");
+        alert("Unable to reach backend server to verify code.");
     }
 });
 

@@ -11,6 +11,11 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,700;0,900;1,400&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="style.css">
+    <style>
+        .hidden {
+            display: none !important;
+        }
+    </style>
 </head>
 
 <body>
@@ -42,15 +47,33 @@
 
     <main class="main-container">
 
-        <!-- ADMIN LOGIN CARD -->
+        <!-- ADMIN 2-STEP LOGIN CARD -->
         <section id="adminLoginSection" class="paper-sheet" style="max-width: 440px; margin: 24px auto;">
             <h2 class="edition-title" style="margin-bottom: 16px;">Admin Desk Authentication</h2>
+
+            <!-- STEP 1: ADMIN PASSWORD -->
             <form id="adminLoginForm" class="add-form">
                 <div class="form-group">
-                    <label for="adminPassword">Enter Admin Password</label>
-                    <input type="password" id="adminPassword" placeholder="Password (admin123)" required>
+                    <label for="adminPassword">Step 1: Enter Admin Password</label>
+                    <div style="position: relative; display: flex; align-items: center;">
+                        <input type="password" id="adminPassword" placeholder="Enter admin password" required style="padding-right: 42px; width: 100%;">
+                        <button type="button" id="togglePasswordBtn" style="position: absolute; right: 10px; background: none; border: none; cursor: pointer; font-size: 1.1rem; color: #666; padding: 4px;" title="Show/Hide Password">👁️</button>
+                    </div>
                 </div>
-                <button type="submit" class="btn btn-primary btn-full">Login to Admin Desk</button>
+                <button type="submit" id="sendCodeBtn" class="btn btn-primary btn-full">Generate &amp; Send 3-Digit Code</button>
+            </form>
+
+            <!-- STEP 2: 3-DIGIT EMAIL CODE -->
+            <form id="adminCodeForm" class="add-form hidden">
+                <p id="codeSentNotice" style="font-size: 0.9rem; color: var(--color-text-muted); margin-bottom: 10px;">
+                    3-digit code sent to your email. Enter it below to open the Admin Desk.
+                </p>
+                <div class="form-group">
+                    <label for="adminOtpCode">Step 2: Enter 3-Digit Code from Email (000–999)</label>
+                    <input type="text" id="adminOtpCode" inputmode="numeric" pattern="[0-9]{3}" maxlength="3" placeholder="e.g. 405" required>
+                </div>
+                <button type="submit" id="verifyCodeBtn" class="btn btn-primary btn-full">Verify Code &amp; Open Admin Desk</button>
+                <button type="button" id="backToPasswordBtn" class="btn btn-outline btn-full" style="margin-top: 8px;">← Back to Password</button>
             </form>
         </section>
 
@@ -149,7 +172,7 @@
             </form>
         </section>
 
-        <!-- RECENT PUBLISHED STORIES (FOR VIEWING, EDITING & QUICK DELETE) -->
+        <!-- PUBLISHED STORIES SECTION -->
         <section id="adminStoriesSection" class="paper-sheet hidden" style="margin-top: 24px;">
             <h3 class="edition-title" style="font-size: 1.35rem; margin-bottom: 14px;">Published Stories</h3>
             <div id="adminStoriesList"></div>
