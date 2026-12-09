@@ -1,6 +1,7 @@
+import json
 import os
-import smtplib
-from email.message import EmailMessage
+import urllib.error
+import urllib.request
 from typing import Iterable
 
 
@@ -9,37 +10,45 @@ def send_smtp_email(
     subject: str,
     body: str,
 ) -> tuple[bool, str]:
-    smtp_host = os.getenv("SMTP_HOST", "smtp.gmail.com")
-    smtp_port = int(os.getenv("SMTP_PORT", "587"))
-    smtp_user = os.getenv("SMTP_USER", "")
-    smtp_password = os.getenv("SMTP_PASSWORD", "")
-    smtp_from = os.getenv("SMTP_FROM", smtp_user)
+    api_key = os.getenv("RESEND_API_KEY", "").strip()
+    from_addr = (
+        os.getenv("SMTP_FROM", "").strip()
+        or os.getenv("SMTP_USER", "").strip()
+        or "onboarding@resend.dev"
+    )
 
     recipients = [addr.strip() for addr in to_addresses if addr and addr.strip()]
     if not recipients:
         return False, "No recipient email addresses provided."
 
-    if not smtp_user or not smtp_password:
-        return False, "SMTP_USER or SMTP_PASSWORD is missing in environment variables."
+    if not api_key:
+        return False, "RESEND_API_KEY is missing in environment variables."
 
-    msg = EmailMessage()
-    msg["From"] = smtp_from
-    msg["To"] = ", ".join(recipients)
-    msg["Subject"] = subject
-    msg.set_content(body)
+    payload = {
+        "from": from_addr,
+        "to": recipients,
+        "subject": subject,
+        "text": body,
+    }
+
+    req = urllib.request.Request(
+        "https://api.resend.com/emails",
+        data=json.dumps(payload).encode("utf-8"),
+        headers={
+            "Authorization": f"Bearer {api_key}",
+            "Content-Type": "application/json",
+            "User-Agent": "QuestionTV-Backend/1.0",
+        },
+        method="POST",
+    )
 
     try:
-        if smtp_port == 465:
-            with smtplib.SMTP_SSL(smtp_host, smtp_port, timeout=15) as server:
-                server.login(smtp_user, smtp_password)
-                server.send_message(msg)
-        else:
-            with smtplib.SMTP(smtp_host, smtp_port, timeout=15) as server:
-                server.ehlo()
-                server.starttls()
-                server.ehlo()
-                server.login(smtp_user, smtp_password)
-                server.send_message(msg)
-        return True, "Email sent successfully."
+        with urllib.request.urlopen(req, timeout=15) as resp:
+            if 200 <= resp.status < 300:
+                return True, "Email sent successfully."
+            return False, f"Email API HTTP {resp.status}"
+    except urllib.error.HTTPError as exc:
+        err_body = exc.read().decode("utf-8", errors="replace")
+        return False, f"Email API error {exc.code}: {err_body}"
     except Exception as exc:
-        return False, f"SMTP error: {exc}"
+        return False, f"Email request error: {exc}"
