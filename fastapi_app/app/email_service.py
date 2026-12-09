@@ -11,7 +11,7 @@ def send_smtp_email(
     body: str,
 ) -> tuple[bool, str]:
     api_key = os.getenv("RESEND_API_KEY", "").strip()
-    from_addr = os.getenv("SMTP_FROM", "").strip() or "onboarding@resend.dev"
+    from_addr = "onboarding@resend.dev"
 
     recipients = [addr.strip() for addr in to_addresses if addr and addr.strip()]
     if not recipients:
