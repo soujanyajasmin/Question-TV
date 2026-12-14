@@ -98,14 +98,15 @@
     <!-- MAIN CONTAINER -->
     <main class="main-container">
 
-        <!-- 1. NEWS GRID STAGE -->
+        <!-- 1. INSHORTS-STYLE NEWS BRIEF GRID STAGE -->
         <section class="news-grid-section paper-sheet" id="newsStageWrapper" style="margin-top: 20px;">
             <div class="section-header">
                 <div>
-                    <h2 id="highlightsHeading" class="edition-title">📰 TODAY'S HIGHLIGHTS &amp; STORIES</h2>
+                    <h2 id="highlightsHeading" class="edition-title">⚡ TODAY'S NEWS BRIEFS</h2>
+                    <p class="section-subtext">Crisp 60-word updates — tap any card to open full coverage &amp; swipe between stories.</p>
                 </div>
             </div>
-            <div id="newsGridContainer" class="news-grid" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 20px;"></div>
+            <div id="newsGridContainer" class="news-grid inshorts-grid"></div>
         </section>
 
         <!-- PRICING / SUBSCRIPTION SECTION -->
@@ -151,18 +152,27 @@
             </div>
         </section>
 
-        <!-- 2. MAIN EDITION / STORY READER SECTION -->
+        <!-- 2. MAIN EDITION / STORY READER & CARD DECK SECTION -->
         <section class="current-section paper-sheet hidden" id="editionSection" style="margin-top: 20px;">
             <div class="section-header">
                 <div>
-                    <h2 id="sectionTitle" class="edition-title">STORY READER</h2>
+                    <h2 id="sectionTitle" class="edition-title">STORY BRIEF DECK</h2>
                 </div>
-                <button id="currentDayButton" class="btn btn-outline current-day-button hidden">Return to Today</button>
+                <div class="deck-header-actions">
+                    <span id="storyDeckCounter" class="deck-counter">1 / 1</span>
+                    <button id="currentDayButton" class="btn btn-outline current-day-button hidden">Return to Today</button>
+                </div>
+            </div>
+
+            <div class="deck-stepper-bar">
+                <button type="button" id="prevStoryBtn" class="btn btn-outline btn-sm">← Prev Brief</button>
+                <span class="deck-hint">Swipe or use ← / → keys to browse</span>
+                <button type="button" id="nextStoryBtn" class="btn btn-primary btn-sm">Next Brief →</button>
             </div>
 
             <div class="news-split-layout" style="display: grid; grid-template-columns: 2.2fr 1fr; gap: 24px; align-items: start;">
                 <!-- LEFT COLUMN -->
-                <article class="newspaper-article" id="articleCard" style="margin-bottom: 0;">
+                <article class="newspaper-article inshorts-reader-card" id="articleCard" style="margin-bottom: 0;">
                     <div class="article-meta">
                         <span class="meta-tag" id="metaBadge">DAILY EDITION</span>
                         <div class="article-meta-right">

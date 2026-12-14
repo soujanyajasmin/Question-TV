@@ -38,6 +38,12 @@ const backToNewsBtn = document.getElementById("backToNewsBtn");
 const subscribeNowMainBtn = document.getElementById("subscribeNowMainBtn");
 const freeTierSelectBtn = document.getElementById("freeTierSelectBtn");
 
+// Inshorts Deck Controls DOM
+const prevStoryBtn = document.getElementById("prevStoryBtn");
+const nextStoryBtn = document.getElementById("nextStoryBtn");
+const storyDeckCounter = document.getElementById("storyDeckCounter");
+const articleCard = document.getElementById("articleCard");
+
 const headerDate = document.getElementById("headerDate");
 const bylineDate = document.getElementById("bylineDate");
 const bylineAuthor = document.getElementById("bylineAuthor");
@@ -77,6 +83,17 @@ function getLocalDateString(dateObj = new Date()) {
     return `${year}-${month}-${day}`;
 }
 
+function toShortBrief(htmlContent, maxWords = 60) {
+    if (!htmlContent) return "";
+    const tempDiv = document.createElement("div");
+    tempDiv.innerHTML = htmlContent;
+    const plainText = (tempDiv.textContent || tempDiv.innerText || "").replace(/\s+/g, " ").trim();
+    if (!plainText) return "";
+    const words = plainText.split(" ");
+    if (words.length <= maxWords) return plainText;
+    return `${words.slice(0, maxWords).join(" ")}…`;
+}
+
 function syncLiveDate() {
     const now = new Date();
     const currentDateStr = getLocalDateString(now);
@@ -97,6 +114,7 @@ function startLiveClock() {
 function initApp() {
     initTheme();
     startLiveClock();
+    setupDeckNavigation();
     setupUserInteractionButtons();
     setupSavedStoriesModal();
     setupSearchAndCategory();
@@ -113,6 +131,64 @@ if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", initApp);
 } else {
     initApp();
+}
+
+function goToStoryAtIndex(nextIdx) {
+    if (!filteredQuestions || filteredQuestions.length === 0) return;
+    const total = filteredQuestions.length;
+    currentIndex = ((nextIdx % total) + total) % total;
+    displayCurrentQuestion();
+}
+
+function setupDeckNavigation() {
+    if (prevStoryBtn) {
+        prevStoryBtn.addEventListener("click", () => {
+            goToStoryAtIndex(currentIndex - 1);
+        });
+    }
+
+    if (nextStoryBtn) {
+        nextStoryBtn.addEventListener("click", () => {
+            goToStoryAtIndex(currentIndex + 1);
+        });
+    }
+
+    document.addEventListener("keydown", (e) => {
+        if (!editionSection || editionSection.classList.contains("hidden")) return;
+        const activeTag = document.activeElement ? document.activeElement.tagName : "";
+        if (activeTag === "INPUT" || activeTag === "TEXTAREA" || activeTag === "SELECT") return;
+
+        if (e.key === "ArrowRight") {
+            goToStoryAtIndex(currentIndex + 1);
+        } else if (e.key === "ArrowLeft") {
+            goToStoryAtIndex(currentIndex - 1);
+        }
+    });
+
+    if (articleCard) {
+        let touchStartX = 0;
+        let touchStartY = 0;
+
+        articleCard.addEventListener("touchstart", (e) => {
+            if (!e.touches || e.touches.length === 0) return;
+            touchStartX = e.touches[0].clientX;
+            touchStartY = e.touches[0].clientY;
+        }, { passive: true });
+
+        articleCard.addEventListener("touchend", (e) => {
+            if (!e.changedTouches || e.changedTouches.length === 0) return;
+            const dx = e.changedTouches[0].clientX - touchStartX;
+            const dy = e.changedTouches[0].clientY - touchStartY;
+
+            if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+                if (dx < 0) {
+                    goToStoryAtIndex(currentIndex + 1);
+                } else {
+                    goToStoryAtIndex(currentIndex - 1);
+                }
+            }
+        }, { passive: true });
+    }
 }
 
 function setupPricingNavigation() {
@@ -386,9 +462,10 @@ function applyFilters() {
         });
     }
 
-    filteredQuestions = results;
     const maxLimit = viewingPreviousMonth ? 10 : 9;
-    renderNewsGrid(filteredQuestions.slice(0, maxLimit), viewingPreviousMonth);
+    filteredQuestions = results.slice(0, maxLimit);
+    currentIndex = 0;
+    renderNewsGrid(filteredQuestions, viewingPreviousMonth);
 }
 
 function renderEmptyState(msg) {
@@ -626,6 +703,7 @@ function renderSavedStoriesModal() {
 
 function loadSavedStoryIntoView(story) {
     if (editionSection) editionSection.classList.remove("hidden");
+    if (storyDeckCounter) storyDeckCounter.textContent = "Saved";
     if (contentHeading) contentHeading.textContent = story.title || "Saved Story";
     if (contentImage) {
         contentImage.src = story.image || "";
@@ -687,24 +765,18 @@ function renderNewsGrid(list, isArchive = false) {
 
     displayList.forEach((item, index) => {
         const card = document.createElement("div");
-        card.className = "news-grid-card";
+        card.className = "news-grid-card inshorts-card";
 
         const imgSrc = item.image && item.image.trim() !== "" ? item.image : "";
         const title = item.title || "Untitled News";
         const category = item.category || selectedCategory;
         const date = item.date || getLocalDateString();
         const metaRight = item.district ? `${date} • ${item.district}` : date;
-
-        let snippetText = "";
-        if (item.description) {
-            const tempDiv = document.createElement("div");
-            tempDiv.innerHTML = item.description;
-            snippetText = tempDiv.textContent || tempDiv.innerText || "";
-        }
+        const briefText = toShortBrief(item.description || "", 60);
 
         const imgHtml = imgSrc ? `
-            <div class="news-grid-img-wrapper" style="background-color: #f0f0f0; min-height: 160px; overflow: hidden;">
-                <img src="${imgSrc}" alt="${title}" class="news-grid-img" style="width:100%; height:100%; object-fit:cover;">
+            <div class="news-grid-img-wrapper">
+                <img src="${imgSrc}" alt="${title}" class="news-grid-img">
             </div>
         ` : "";
 
@@ -712,11 +784,15 @@ function renderNewsGrid(list, isArchive = false) {
             ${imgHtml}
             <div class="news-grid-body">
                 <div class="news-grid-meta">
-                    <span>${category}</span>
+                    <span class="inshorts-badge">${category}</span>
                     <span>${metaRight}</span>
                 </div>
                 <h3 class="news-grid-title">${title}</h3>
-                <p class="news-grid-snippet">${snippetText}</p>
+                <p class="news-grid-snippet inshorts-brief">${briefText}</p>
+                <div class="inshorts-card-footer">
+                    <span>60s Brief</span>
+                    <span class="inshorts-read-more">Full Story →</span>
+                </div>
             </div>
         `;
 
@@ -795,6 +871,10 @@ function displayCurrentQuestion() {
     const imgSrc = current.image && current.image.trim() !== "" ? current.image : "";
     const vidSrc = current.video && current.video.trim() !== "" ? current.video.trim() : "";
 
+    if (storyDeckCounter) {
+        storyDeckCounter.textContent = `${currentIndex + 1} / ${filteredQuestions.length}`;
+    }
+
     if (contentHeading) contentHeading.textContent = current.title || "News Headline";
 
     if (contentImage && contentImage.parentNode) {
@@ -857,7 +937,7 @@ if (previousDayButton) {
         if (currentDayButton) currentDayButton.classList.remove("hidden");
 
         const headingEl = document.getElementById("highlightsHeading") || document.querySelector(".news-grid-section h2");
-        if (headingEl) headingEl.textContent = `📰 YESTERDAY'S EDITION HIGHLIGHTS (${yesterdayStr})`;
+        if (headingEl) headingEl.textContent = `⚡ YESTERDAY'S BRIEFS (${yesterdayStr})`;
 
         loadQuestions(yesterdayStr);
         showToast(`Loaded edition for ${yesterdayStr}`, "success");
@@ -907,7 +987,7 @@ if (previousMonthButton) {
             if (currentDayButton) currentDayButton.classList.add("hidden");
 
             const headingEl = document.getElementById("highlightsHeading") || document.querySelector(".news-grid-section h2");
-            if (headingEl) headingEl.textContent = `📰 PREVIOUS MONTH ARCHIVE (${prevYearMonth})`;
+            if (headingEl) headingEl.textContent = `⚡ PREVIOUS MONTH BRIEFS (${prevYearMonth})`;
 
             applyFilters();
             showToast(`Loaded archive for ${prevYearMonth}`, "success");
@@ -926,11 +1006,11 @@ function resetToCurrentDay() {
     if (currentDayButtonNav) currentDayButtonNav.classList.add("active");
     if (previousDayButton) previousDayButton.classList.remove("active");
     if (previousMonthButton) previousMonthButton.classList.remove("active");
-    if (sectionTitle) sectionTitle.textContent = "STORY READER";
+    if (sectionTitle) sectionTitle.textContent = "STORY BRIEF DECK";
     if (currentDayButton) currentDayButton.classList.add("hidden");
 
     const headingEl = document.getElementById("highlightsHeading") || document.querySelector(".news-grid-section h2");
-    if (headingEl) headingEl.textContent = "📰 TODAY'S HIGHLIGHTS & STORIES";
+    if (headingEl) headingEl.textContent = "⚡ TODAY'S NEWS BRIEFS";
 
     loadQuestions(currentSelectedDate);
 }

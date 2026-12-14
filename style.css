@@ -1507,6 +1507,98 @@ body.dark-mode .form-group select {
 }
 
 /* ==========================================================================
+   INSHORTS BRIEF CARDS & STORY DECK NAVIGATION
+   ========================================================================== */
+.inshorts-grid {
+    grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)) !important;
+    gap: 20px;
+}
+
+.inshorts-card {
+    border-radius: 12px;
+    border: 1px solid var(--border-subtle);
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.05);
+}
+
+.inshorts-badge {
+    background: rgba(200, 16, 46, 0.1);
+    color: var(--primary-red);
+    padding: 2px 8px;
+    border-radius: 999px;
+}
+
+.inshorts-brief {
+    display: -webkit-box;
+    -webkit-line-clamp: 4;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    font-size: 0.9rem;
+    line-height: 1.5;
+}
+
+.inshorts-card-footer {
+    margin-top: auto;
+    padding-top: 10px;
+    border-top: 1px dashed var(--border-subtle);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: var(--color-text-muted);
+}
+
+.inshorts-read-more {
+    color: var(--primary-red);
+}
+
+.deck-header-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.deck-counter {
+    font-size: 0.85rem;
+    font-weight: 700;
+    padding: 4px 12px;
+    border-radius: 999px;
+    background: var(--bg-accent);
+    border: 1px solid var(--border-subtle);
+    color: var(--color-text-dark);
+}
+
+.deck-stepper-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 14px;
+    margin-bottom: 18px;
+    border-radius: var(--radius-md);
+    background: var(--bg-accent);
+    border: 1px solid var(--border-subtle);
+}
+
+.deck-hint {
+    font-size: 0.8rem;
+    color: var(--color-text-muted);
+    text-align: center;
+}
+
+body.dark-mode .inshorts-badge {
+    background: rgba(255, 77, 79, 0.16);
+    color: var(--primary-red);
+}
+
+body.dark-mode .deck-counter,
+body.dark-mode .deck-stepper-bar {
+    background: var(--bg-accent);
+    border-color: var(--border-subtle);
+    color: #ffffff;
+}
+
+/* ==========================================================================
    RESPONSIVE ALIGNMENT: TABLET & MOBILE
    ========================================================================== */
 @media (max-width: 1024px) {
@@ -1823,6 +1915,11 @@ body.dark-mode .form-group select {
         font-size: 1rem;
         padding: 12px;
         word-break: break-word;
+    }
+
+    .deck-stepper-bar {
+        flex-wrap: wrap;
+        justify-content: center;
     }
 
     .modal-content {
