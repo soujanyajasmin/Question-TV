@@ -24,7 +24,21 @@ class QuestionSchema(BaseModel):
     is_premium: Optional[bool] = False
 
 
-def ensure_columns(cursor):
+def ensure_columns(connection, cursor):
+    if getattr(connection, "postgres", False):
+        cursor.execute("ALTER TABLE questions ADD COLUMN IF NOT EXISTS district TEXT DEFAULT ''")
+        cursor.execute("ALTER TABLE questions ADD COLUMN IF NOT EXISTS time TEXT DEFAULT ''")
+        cursor.execute("ALTER TABLE questions ADD COLUMN IF NOT EXISTS video TEXT DEFAULT ''")
+        cursor.execute("ALTER TABLE questions ADD COLUMN IF NOT EXISTS language TEXT DEFAULT 'en'")
+        cursor.execute("ALTER TABLE questions ADD COLUMN IF NOT EXISTS author TEXT DEFAULT 'Question TV News Desk'")
+        cursor.execute("ALTER TABLE questions ADD COLUMN IF NOT EXISTS live_video TEXT DEFAULT ''")
+        cursor.execute("ALTER TABLE questions ADD COLUMN IF NOT EXISTS is_premium BOOLEAN DEFAULT FALSE")
+        cursor.execute("""
+            CREATE UNIQUE INDEX IF NOT EXISTS idx_questions_date_num_lang
+            ON questions(date, question_number, language)
+        """)
+        return
+
     cursor.execute("PRAGMA table_info(questions)")
     columns = [column[1] for column in cursor.fetchall()]
     if "district" not in columns:
@@ -98,15 +112,18 @@ def get_next_question_number(
     row = cursor.fetchone()
     connection.close()
 
-    max_num = row[0] if row and row[0] is not None else 0
-    return {"next_question_number": max_num + 1}
+    if isinstance(row, dict):
+        max_num = list(row.values())[0] if row else None
+    else:
+        max_num = row[0] if row else None
+    return {"next_question_number": (max_num or 0) + 1}
 
 
 @router.get("/questions/related/{category}")
 def get_related_stories(category: str, exclude_id: int = Query(0), language: Optional[str] = Query("en")):
     connection = get_connection()
     cursor = connection.cursor()
-    ensure_columns(cursor)
+    ensure_columns(connection, cursor)
     lang_code = normalize_language(language)
 
     cursor.execute("""
@@ -136,7 +153,7 @@ def get_related_stories(category: str, exclude_id: int = Query(0), language: Opt
 def get_questions(selected_date: Optional[str] = Query(None)):
     connection = get_connection()
     cursor = connection.cursor()
-    ensure_columns(cursor)
+    ensure_columns(connection, cursor)
 
     target_date = selected_date if selected_date else date.today().isoformat()
 
@@ -175,7 +192,7 @@ def get_questions(selected_date: Optional[str] = Query(None)):
 def get_previous_month_questions(target_month: Optional[str] = Query(None)):
     connection = get_connection()
     cursor = connection.cursor()
-    ensure_columns(cursor)
+    ensure_columns(connection, cursor)
 
     if not target_month:
         today = date.today()
@@ -201,14 +218,32 @@ def get_previous_month_questions(target_month: Optional[str] = Query(None)):
 def create_question(payload: QuestionSchema, _admin=Depends(require_admin)):
     connection = get_connection()
     cursor = connection.cursor()
-    ensure_columns(cursor)
+    ensure_columns(connection, cursor)
 
     story_date = payload.date or date.today().isoformat()
     lang_code = normalize_language(payload.language)
     video_val = payload.video or payload.live_video or ""
+    is_pg = getattr(connection, "postgres", False)
+    premium_val = bool(payload.is_premium) if is_pg else (1 if payload.is_premium else 0)
+
+    params = (
+        story_date,
+        payload.district,
+        payload.time,
+        payload.question_number,
+        payload.title,
+        payload.category,
+        lang_code,
+        payload.author,
+        payload.image,
+        video_val,
+        payload.description,
+        payload.live_video,
+        premium_val,
+    )
 
     try:
-        cursor.execute("""
+        sql = """
             INSERT INTO questions (date, district, time, question_number, title, category, language, author, image, video, description, live_video, is_premium)
             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             ON CONFLICT(date, question_number, language) DO UPDATE SET
@@ -222,26 +257,17 @@ def create_question(payload: QuestionSchema, _admin=Depends(require_admin)):
                 description = EXCLUDED.description,
                 live_video = EXCLUDED.live_video,
                 is_premium = EXCLUDED.is_premium
-        """, (
-            story_date,
-            payload.district,
-            payload.time,
-            payload.question_number,
-            payload.title,
-            payload.category,
-            lang_code,
-            payload.author,
-            payload.image,
-            video_val,
-            payload.description,
-            payload.live_video,
-            1 if payload.is_premium else 0,
-        ))
+        """
+        if is_pg:
+            sql += " RETURNING id"
 
+        cursor.execute(sql, params)
+        row = cursor.fetchone() if is_pg else None
         connection.commit()
-        new_id = cursor.lastrowid
+        new_id = row["id"] if row else getattr(cursor._cursor, "lastrowid", None)
     except Exception as e:
-        connection.rollback()
+        if hasattr(connection, "rollback"):
+            connection.rollback()
         raise HTTPException(status_code=400, detail=f"Database error: {str(e)}")
     finally:
         connection.close()
@@ -253,11 +279,13 @@ def create_question(payload: QuestionSchema, _admin=Depends(require_admin)):
 def update_question(question_id: int, payload: QuestionSchema, _admin=Depends(require_admin)):
     connection = get_connection()
     cursor = connection.cursor()
-    ensure_columns(cursor)
+    ensure_columns(connection, cursor)
 
     story_date = payload.date or date.today().isoformat()
     lang_code = normalize_language(payload.language)
     video_val = payload.video or payload.live_video or ""
+    is_pg = getattr(connection, "postgres", False)
+    premium_val = bool(payload.is_premium) if is_pg else (1 if payload.is_premium else 0)
 
     try:
         cursor.execute("""
@@ -287,13 +315,14 @@ def update_question(question_id: int, payload: QuestionSchema, _admin=Depends(re
             video_val,
             payload.description,
             payload.live_video,
-            1 if payload.is_premium else 0,
+            premium_val,
             question_id,
         ))
         connection.commit()
         rows_affected = cursor.rowcount
     except Exception as e:
-        connection.rollback()
+        if hasattr(connection, "rollback"):
+            connection.rollback()
         raise HTTPException(status_code=400, detail=f"Database error: {str(e)}")
     finally:
         connection.close()
