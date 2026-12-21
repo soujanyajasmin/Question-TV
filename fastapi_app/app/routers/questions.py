@@ -24,8 +24,12 @@ class QuestionSchema(BaseModel):
     is_premium: Optional[bool] = False
 
 
+def is_postgres_conn(connection) -> bool:
+    return bool(getattr(connection, "postgres", False))
+
+
 def ensure_columns(connection, cursor):
-    if getattr(connection, "postgres", False):
+    if is_postgres_conn(connection):
         cursor.execute("ALTER TABLE questions ADD COLUMN IF NOT EXISTS district TEXT DEFAULT ''")
         cursor.execute("ALTER TABLE questions ADD COLUMN IF NOT EXISTS time TEXT DEFAULT ''")
         cursor.execute("ALTER TABLE questions ADD COLUMN IF NOT EXISTS video TEXT DEFAULT ''")
@@ -73,6 +77,17 @@ def normalize_language(lang: Optional[str]) -> str:
     return "en"
 
 
+def extract_scalar(row, key: str, default=None):
+    if row is None:
+        return default
+    if isinstance(row, dict):
+        return row.get(key, default)
+    try:
+        return row[key]
+    except (KeyError, TypeError):
+        return row[0] if len(row) > 0 else default
+
+
 def format_question_row(question) -> dict:
     q_dict = dict(question)
     video_val = q_dict.get("video") or q_dict.get("live_video") or ""
@@ -104,7 +119,7 @@ def get_next_question_number(
     cursor = connection.cursor()
 
     cursor.execute("""
-        SELECT MAX(question_number)
+        SELECT MAX(question_number) AS max_num
         FROM questions
         WHERE date = ? AND language = ?
     """, (selected_date, lang_code))
@@ -112,10 +127,7 @@ def get_next_question_number(
     row = cursor.fetchone()
     connection.close()
 
-    if isinstance(row, dict):
-        max_num = list(row.values())[0] if row else None
-    else:
-        max_num = row[0] if row else None
+    max_num = extract_scalar(row, "max_num", 0)
     return {"next_question_number": (max_num or 0) + 1}
 
 
@@ -173,7 +185,7 @@ def get_questions(selected_date: Optional[str] = Query(None)):
         """)
         latest_date_row = cursor.fetchone()
         if latest_date_row:
-            target_date = latest_date_row["date"]
+            target_date = extract_scalar(latest_date_row, "date")
             cursor.execute("""
                 SELECT
                     id, date, district, time, question_number, title, category, language, author, image, video, description, live_video, is_premium
@@ -223,7 +235,7 @@ def create_question(payload: QuestionSchema, _admin=Depends(require_admin)):
     story_date = payload.date or date.today().isoformat()
     lang_code = normalize_language(payload.language)
     video_val = payload.video or payload.live_video or ""
-    is_pg = getattr(connection, "postgres", False)
+    is_pg = is_postgres_conn(connection)
     premium_val = bool(payload.is_premium) if is_pg else (1 if payload.is_premium else 0)
 
     params = (
@@ -264,7 +276,7 @@ def create_question(payload: QuestionSchema, _admin=Depends(require_admin)):
         cursor.execute(sql, params)
         row = cursor.fetchone() if is_pg else None
         connection.commit()
-        new_id = row["id"] if row else getattr(cursor._cursor, "lastrowid", None)
+        new_id = extract_scalar(row, "id") if is_pg else getattr(cursor._cursor, "lastrowid", None)
     except Exception as e:
         if hasattr(connection, "rollback"):
             connection.rollback()
@@ -284,7 +296,7 @@ def update_question(question_id: int, payload: QuestionSchema, _admin=Depends(re
     story_date = payload.date or date.today().isoformat()
     lang_code = normalize_language(payload.language)
     video_val = payload.video or payload.live_video or ""
-    is_pg = getattr(connection, "postgres", False)
+    is_pg = is_postgres_conn(connection)
     premium_val = bool(payload.is_premium) if is_pg else (1 if payload.is_premium else 0)
 
     try:
