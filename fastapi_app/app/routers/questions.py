@@ -236,39 +236,43 @@ def create_question(payload: QuestionSchema, _admin=Depends(require_admin)):
     lang_code = normalize_language(payload.language)
     video_val = payload.video or payload.live_video or ""
     is_pg = is_postgres_conn(connection)
+    placeholder = "%s" if is_pg else "?"
     premium_val = bool(payload.is_premium) if is_pg else (1 if payload.is_premium else 0)
 
-    params = (
-        story_date,
-        payload.district,
-        payload.time,
-        payload.question_number,
-        payload.title,
-        payload.category,
-        lang_code,
-        payload.author,
-        payload.image,
-        video_val,
-        payload.description,
-        payload.live_video,
-        premium_val,
-    )
-
     try:
-        sql = """
-            INSERT INTO questions (date, district, time, question_number, title, category, language, author, image, video, description, live_video, is_premium)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-            ON CONFLICT(date, question_number, language) DO UPDATE SET
-                district = EXCLUDED.district,
-                time = EXCLUDED.time,
-                title = EXCLUDED.title,
-                category = EXCLUDED.category,
-                author = EXCLUDED.author,
-                image = EXCLUDED.image,
-                video = EXCLUDED.video,
-                description = EXCLUDED.description,
-                live_video = EXCLUDED.live_video,
-                is_premium = EXCLUDED.is_premium
+        cursor.execute(
+            f"""
+            SELECT COALESCE(MAX(question_number), 0) + 1 AS next_num
+            FROM questions
+            WHERE date = {placeholder} AND language = {placeholder}
+            """,
+            (story_date, lang_code),
+        )
+        next_row = cursor.fetchone()
+        next_q_num = extract_scalar(next_row, "next_num", 1) or 1
+
+        params = (
+            story_date,
+            payload.district,
+            payload.time,
+            next_q_num,
+            payload.title,
+            payload.category,
+            lang_code,
+            payload.author,
+            payload.image,
+            video_val,
+            payload.description,
+            payload.live_video,
+            premium_val,
+        )
+
+        sql = f"""
+            INSERT INTO questions (
+                date, district, time, question_number, title, category,
+                language, author, image, video, description, live_video, is_premium
+            )
+            VALUES ({", ".join([placeholder] * 13)})
         """
         if is_pg:
             sql += " RETURNING id"
@@ -284,7 +288,7 @@ def create_question(payload: QuestionSchema, _admin=Depends(require_admin)):
     finally:
         connection.close()
 
-    return {"message": "Question saved successfully", "id": new_id}
+    return {"message": "Question saved successfully", "id": new_id, "question_number": next_q_num}
 
 
 @router.put("/questions/{question_id}")
