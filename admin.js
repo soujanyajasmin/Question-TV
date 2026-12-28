@@ -280,7 +280,7 @@ function renderAdminStoryDetails(story) {
             <button type="button" id="closeStoryPreviewBtn" class="btn btn-sm btn-outline">Close</button>
         </div>
         <div style="font-size: 0.85rem; color: var(--color-text-muted); margin-bottom: 10px;">
-            Language: <strong>${story.language || "te"}</strong> • Category: <strong>${story.category || "General"}</strong> • District: <strong>${story.district || "N/A"}</strong> • Date: <strong>${story.date || ""}</strong> ${story.time ? `• Time: <strong>${story.time}</strong>` : ""} • Author: <strong>${story.author || "Question TV News Desk"}</strong>
+            Story #<strong>${story.question_number ?? "-"}</strong> • Language: <strong>${story.language || "te"}</strong> • Category: <strong>${story.category || "General"}</strong> • District: <strong>${story.district || "N/A"}</strong> • Date: <strong>${story.date || ""}</strong> ${story.time ? `• Time: <strong>${story.time}</strong>` : ""} • Author: <strong>${story.author || "Question TV News Desk"}</strong>
         </div>
         ${story.image ? `<img src="${story.image}" alt="Story image" style="max-width: 100%; max-height: 220px; border-radius: 6px; margin-bottom: 10px; object-fit: cover;">` : ""}
         ${story.video ? `<video src="${story.video}" controls style="max-width: 100%; max-height: 220px; border-radius: 6px; margin-bottom: 10px;"></video>` : ""}
@@ -311,7 +311,7 @@ async function loadAdminStories() {
         adminStoriesList.innerHTML = currentAdminStories.map((story, idx) => `
             <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--border-subtle);">
                 <div style="cursor: pointer; flex: 1;" class="view-story-item" data-index="${idx}">
-                    <strong>${story.title || "Untitled News"}</strong>
+                    <strong>#${story.question_number ?? idx + 1} — ${story.title || "Untitled News"}</strong>
                     <div style="font-size: 0.8rem; color: var(--color-text-muted);">${story.language || "te"} • ${story.category || "General"} • ${story.district || "General"} • ${story.date || ""}</div>
                 </div>
                 <div style="display: flex; gap: 8px; flex-wrap: wrap;">
