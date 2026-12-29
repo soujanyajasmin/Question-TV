@@ -1,5 +1,5 @@
 :root {
-    --bg-main: #f7f6f2;
+    --bg-main: #f4f1ea;
     --bg-card: #ffffff;
     --bg-accent: #fcf8f8;
 
@@ -15,25 +15,25 @@
 
     --radius-sm: 6px;
     --radius-md: 8px;
-    --shadow-paper: 0 10px 30px rgba(0, 0, 0, 0.07), 0 2px 4px rgba(0, 0, 0, 0.04);
+    --shadow-paper: 0 12px 32px rgba(15, 23, 42, 0.10), 0 2px 6px rgba(15, 23, 42, 0.05);
 }
 
 /* ==========================================================================
    DARK MODE VARIABLES & COMPREHENSIVE OVERRIDES
    ========================================================================== */
 body.dark-mode {
-    --bg-main: #121212;
-    --bg-card: #181818;
-    --bg-accent: #202020;
+    --bg-main: #0c0f14;
+    --bg-card: #161a22;
+    --bg-accent: #1e2430;
 
     --primary-red: #ff4d4f;
     --dark-red: #ff7875;
     --border-red: #ff4d4f;
-    --border-subtle: #333333;
+    --border-subtle: #2f3746;
 
     --color-text-dark: #f0f0f0;
-    --color-text-muted: #b0b0b0;
-    --shadow-paper: 0 10px 30px rgba(0, 0, 0, 0.5), 0 2px 4px rgba(0, 0, 0, 0.3);
+    --color-text-muted: #b0b8c8;
+    --shadow-paper: 0 14px 36px rgba(0, 0, 0, 0.58), 0 2px 6px rgba(0, 0, 0, 0.35);
 }
 
 body.dark-mode .newspaper-header,
@@ -62,7 +62,7 @@ body.dark-mode .recommended-sidebar .recommended-category {
 }
 
 body.dark-mode .recommended-sidebar .recommended-item {
-    border-bottom-color: #333333;
+    border-bottom-color: #2f3746;
 }
 
 body.dark-mode .pricing-card-vip {
@@ -71,7 +71,7 @@ body.dark-mode .pricing-card-vip {
 }
 
 body.dark-mode .top-bar {
-    border-bottom-color: #333333;
+    border-bottom-color: #2f3746;
 }
 
 body.dark-mode input,
@@ -81,20 +81,20 @@ body.dark-mode .rich-editor,
 body.dark-mode .rich-editor-container,
 body.dark-mode .comment-form input[type="text"],
 body.dark-mode .comment-form textarea {
-    background-color: #222222;
+    background-color: #222836;
     color: #ffffff;
-    border-color: #444444;
+    border-color: #3d4658;
 }
 
 body.dark-mode .rich-editor-toolbar {
-    background-color: #1a1a1a;
-    border-bottom-color: #444444;
+    background-color: #1a1f2b;
+    border-bottom-color: #3d4658;
 }
 
 body.dark-mode .rich-editor-toolbar .btn-outline {
     color: #f0f0f0;
-    border-color: #555555;
-    background-color: #2a2a2a;
+    border-color: #4b5568;
+    background-color: #283040;
 }
 
 body.dark-mode .rich-editor-toolbar .btn-outline:hover {
@@ -104,7 +104,7 @@ body.dark-mode .rich-editor-toolbar .btn-outline:hover {
 }
 
 body.dark-mode .top-search-box input {
-    background-color: #222222;
+    background-color: #222836;
     color: #ffffff;
     border: 1.5px solid var(--primary-red);
 }
@@ -115,19 +115,19 @@ body.dark-mode .top-search-box input:focus {
 
 body.dark-mode input::placeholder,
 body.dark-mode textarea::placeholder {
-    color: #888888;
+    color: #8f9bb0;
 }
 
 body.dark-mode .article-text {
-    background-color: #1a1a1a;
-    color: #e0e0e0;
+    background-color: #1a1f2b;
+    color: #e6ebf5;
     border-left-color: var(--primary-red);
 }
 
 body.dark-mode .action-btn {
-    background-color: #222222;
+    background-color: #222836;
     color: #f0f0f0;
-    border-color: #444444;
+    border-color: #3d4658;
 }
 
 body.dark-mode .action-btn:hover {
@@ -138,7 +138,7 @@ body.dark-mode .action-btn:hover {
 
 body.dark-mode .lang-btn,
 body.dark-mode .language-controls .btn {
-    background-color: #222222;
+    background-color: #222836;
     color: #ffffff;
     border-color: var(--primary-red);
 }
@@ -158,7 +158,7 @@ body.dark-mode .language-controls .btn.active {
 }
 
 body.dark-mode .cat-pill {
-    background-color: #1c1c1c;
+    background-color: #1a1f2b;
     border-color: var(--primary-red);
     color: #f0f0f0;
 }
@@ -182,19 +182,19 @@ body.dark-mode .nav-item:hover {
 body.dark-mode .byline-bar,
 body.dark-mode .section-header,
 body.dark-mode .footer-bottom {
-    border-color: #333333;
+    border-color: #2f3746;
 }
 
 body.dark-mode .byline-meta-item {
-    background-color: #222222;
+    background-color: #222836;
     color: #f0f0f0;
-    border-color: #444444;
+    border-color: #3d4658;
 }
 
 body.dark-mode .meta-tag {
-    background: rgba(255, 77, 79, 0.15);
+    background: rgba(255, 77, 79, 0.16);
     color: var(--primary-red);
-    border-color: #444444;
+    border-color: #3d4658;
 }
 
 body.dark-mode .logo-link:hover h1 {
@@ -228,7 +228,7 @@ body {
 }
 
 /* ==========================================================================
-   MINIMAL OUTER SIDE-SPACE NEWS BACKGROUND
+   EDITORIAL OUTER BACKGROUND (CONTRAST + SUBTLE NEWSPRINT TEXTURE)
    ========================================================================== */
 body::before {
     content: "";
@@ -237,7 +237,10 @@ body::before {
     z-index: -1;
     pointer-events: none;
     background-image:
-        linear-gradient(rgba(247, 246, 242, 0.86), rgba(247, 246, 242, 0.86)),
+        radial-gradient(circle at 12% 10%, rgba(200, 16, 46, 0.14), transparent 42%),
+        radial-gradient(circle at 88% 18%, rgba(30, 58, 138, 0.12), transparent 45%),
+        radial-gradient(circle at 50% 100%, rgba(200, 16, 46, 0.08), transparent 55%),
+        linear-gradient(180deg, rgba(244, 241, 234, 0.56) 0%, rgba(232, 226, 215, 0.66) 100%),
         url("Assets/newspaper-bg.jpeg");
     background-size: cover;
     background-position: center;
@@ -246,7 +249,10 @@ body::before {
 
 body.dark-mode::before {
     background-image:
-        linear-gradient(rgba(18, 18, 18, 0.90), rgba(18, 18, 18, 0.90)),
+        radial-gradient(circle at 15% 12%, rgba(255, 77, 79, 0.22), transparent 42%),
+        radial-gradient(circle at 86% 20%, rgba(56, 189, 248, 0.14), transparent 46%),
+        radial-gradient(circle at 50% 100%, rgba(200, 16, 46, 0.12), transparent 58%),
+        linear-gradient(180deg, rgba(12, 15, 20, 0.72) 0%, rgba(16, 20, 28, 0.80) 100%),
         url("Assets/newspaper-bg.jpeg");
 }
 
@@ -392,6 +398,7 @@ body.dark-mode::before {
     background: var(--bg-card);
     border-bottom: 4px double var(--primary-red);
     padding: 14px 28px;
+    box-shadow: 0 6px 24px rgba(15, 23, 42, 0.08);
 }
 
 .top-bar {
@@ -730,7 +737,7 @@ body.dark-mode::before {
     border-top: 6px solid var(--primary-red);
     box-shadow: var(--shadow-paper);
     padding: 36px 48px;
-    border-radius: 2px;
+    border-radius: 6px;
     margin-bottom: 32px;
 }
 
@@ -838,7 +845,7 @@ body.dark-mode::before {
 
 .news-grid-card:hover {
     transform: translateY(-4px);
-    box-shadow: 0 8px 20px rgba(200, 16, 46, 0.15);
+    box-shadow: 0 12px 24px rgba(200, 16, 46, 0.16);
     border-color: var(--primary-red);
 }
 
@@ -1596,6 +1603,12 @@ body.dark-mode .deck-stepper-bar {
     background: var(--bg-accent);
     border-color: var(--border-subtle);
     color: #ffffff;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .category-pills-scroll-track {
+        animation: none;
+    }
 }
 
 /* ==========================================================================
