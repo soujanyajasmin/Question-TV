@@ -3,6 +3,7 @@ const BASE_URL = window.location.hostname === "127.0.0.1" || window.location.hos
     ? "http://127.0.0.1:8000"
     : PROD_BACKEND_URL;
 const API_URL = `${BASE_URL}/questions`;
+const PREVIOUS_MONTH_API_URL = `${BASE_URL}/questions/previous-month`;
 const ADMIN_LOGIN_URL = `${BASE_URL}/api/v1/admin/login`;
 const ADMIN_VERIFY_CODE_URL = `${BASE_URL}/api/v1/admin/verify-code`;
 const ADMIN_EMAIL = "questiontvtelugu@gmail.com";
@@ -18,6 +19,7 @@ let autoSyncTime = true;
 let currentAdminStories = [];
 let editingStoryId = null;
 let adminFilterDate = "";
+let viewingPreviousMonthInAdmin = false;
 
 const adminHeaderDate = document.getElementById("adminHeaderDate");
 const adminLoginSection = document.getElementById("adminLoginSection");
@@ -140,6 +142,7 @@ function logoutAdminSession() {
     sessionStorage.removeItem(ADMIN_TOKEN_KEY);
     isAdmin = false;
     adminFilterDate = "";
+    viewingPreviousMonthInAdmin = false;
     showPasswordStep();
     resetEditorToCreateMode();
     updateAdminVisibility();
@@ -156,6 +159,18 @@ function getYesterdayDateString() {
     const d = new Date();
     d.setDate(d.getDate() - 1);
     return getLocalDateString(d);
+}
+
+function getPreviousMonthYearMonthString() {
+    const now = new Date();
+    let year = now.getFullYear();
+    let month = now.getMonth();
+    month -= 1;
+    if (month < 0) {
+        month = 11;
+        year -= 1;
+    }
+    return `${year}-${String(month + 1).padStart(2, "0")}`;
 }
 
 function getCurrentTimeString(dateObj = new Date()) {
@@ -183,9 +198,9 @@ function ensureStoriesDateBar() {
     bar.style.cssText = "display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 12px;";
     bar.innerHTML = `
         <input type="date" id="adminFilterDateInput" class="form-control" style="max-width: 180px;">
-        <button type="button" id="adminLoadDateBtn" class="btn btn-sm btn-outline">Load Date</button>
         <button type="button" id="adminYesterdayBtn" class="btn btn-sm btn-outline">Yesterday</button>
         <button type="button" id="adminTodayBtn" class="btn btn-sm btn-outline">Today</button>
+        <button type="button" id="adminPrevMonthBtn" class="btn btn-sm btn-outline">Previous Month</button>
     `;
     adminStoriesList.parentNode.insertBefore(bar, adminStoriesList);
 
@@ -194,17 +209,14 @@ function ensureStoriesDateBar() {
     if (filterInput) {
         filterInput.value = initialDate;
         filterInput.addEventListener("change", () => {
+            viewingPreviousMonthInAdmin = false;
             adminFilterDate = filterInput.value || getLocalDateString();
             loadAdminStories(adminFilterDate);
         });
     }
 
-    document.getElementById("adminLoadDateBtn")?.addEventListener("click", () => {
-        adminFilterDate = filterInput?.value || getLocalDateString();
-        loadAdminStories(adminFilterDate);
-    });
-
     document.getElementById("adminYesterdayBtn")?.addEventListener("click", () => {
+        viewingPreviousMonthInAdmin = false;
         const y = getYesterdayDateString();
         adminFilterDate = y;
         if (filterInput) filterInput.value = y;
@@ -212,10 +224,15 @@ function ensureStoriesDateBar() {
     });
 
     document.getElementById("adminTodayBtn")?.addEventListener("click", () => {
+        viewingPreviousMonthInAdmin = false;
         const t = getLocalDateString();
         adminFilterDate = t;
         if (filterInput) filterInput.value = t;
         loadAdminStories(t);
+    });
+
+    document.getElementById("adminPrevMonthBtn")?.addEventListener("click", () => {
+        loadAdminPreviousMonthStories();
     });
 }
 
@@ -316,7 +333,11 @@ function updateAdminVisibility() {
         adminStoriesSection?.classList.remove("hidden");
         adminLogoutBtn?.classList.remove("hidden");
         ensureStoriesDateBar();
-        loadAdminStories(adminFilterDate || qDateInput?.value || getLocalDateString());
+        if (viewingPreviousMonthInAdmin) {
+            loadAdminPreviousMonthStories();
+        } else {
+            loadAdminStories(adminFilterDate || qDateInput?.value || getLocalDateString());
+        }
     } else {
         adminLoginSection?.classList.remove("hidden");
         adminPublishSection?.classList.add("hidden");
@@ -347,8 +368,91 @@ function renderAdminStoryDetails(story) {
     });
 }
 
+function renderAdminStoriesList(emptyLabel) {
+    if (!adminStoriesList) return;
+
+    if (currentAdminStories.length === 0) {
+        adminStoriesList.innerHTML = `<p style='color: var(--color-text-muted);'>${emptyLabel}</p>`;
+        adminStoryPreview?.classList.add("hidden");
+        return;
+    }
+
+    adminStoriesList.innerHTML = currentAdminStories.map((story, idx) => `
+        <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--border-subtle);">
+            <div style="cursor: pointer; flex: 1;" class="view-story-item" data-index="${idx}">
+                <strong>${story.title || "Untitled News"}</strong>
+                <div style="font-size: 0.8rem; color: var(--color-text-muted);">${story.language || "te"} • ${story.category || "General"} • ${story.district || "General"} • ${story.date || ""}</div>
+            </div>
+            <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                <button type="button" class="btn btn-sm btn-outline view-story-btn" data-index="${idx}">View</button>
+                <button type="button" class="btn btn-sm btn-outline edit-story-btn" data-index="${idx}">Edit</button>
+                ${story.id ? `<button type="button" class="btn btn-sm btn-danger delete-story-btn" data-id="${story.id}">Delete</button>` : ""}
+            </div>
+        </div>
+    `).join("");
+
+    adminStoriesList.querySelectorAll(".view-story-item, .view-story-btn").forEach(el => {
+        el.addEventListener("click", () => {
+            const idx = parseInt(el.getAttribute("data-index"), 10);
+            renderAdminStoryDetails(currentAdminStories[idx]);
+        });
+    });
+
+    adminStoriesList.querySelectorAll(".edit-story-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+            const idx = parseInt(btn.getAttribute("data-index"), 10);
+            startEditingStory(currentAdminStories[idx]);
+        });
+    });
+
+    adminStoriesList.querySelectorAll(".delete-story-btn").forEach(btn => {
+        btn.addEventListener("click", async () => {
+            const id = btn.getAttribute("data-id");
+            if (!confirm("Delete this story?")) return;
+            const delRes = await fetch(`${API_URL}/${id}`, {
+                method: "DELETE",
+                headers: getAuthHeaders()
+            });
+            if (delRes.status === 401 || delRes.status === 403) {
+                logoutAdminSession();
+                alert("Session expired or unauthorized. Please log in again.");
+                return;
+            }
+            if (delRes.ok) {
+                if (String(editingStoryId) === String(id)) {
+                    resetEditorToCreateMode();
+                }
+                adminStoryPreview?.classList.add("hidden");
+                if (viewingPreviousMonthInAdmin) {
+                    loadAdminPreviousMonthStories();
+                } else {
+                    loadAdminStories(adminFilterDate || qDateInput?.value || getLocalDateString());
+                }
+            } else {
+                alert("Could not delete story.");
+            }
+        });
+    });
+}
+
+async function loadAdminPreviousMonthStories() {
+    if (!adminStoriesList) return;
+    viewingPreviousMonthInAdmin = true;
+    const prevMonth = getPreviousMonthYearMonthString();
+    try {
+        const res = await fetch(`${PREVIOUS_MONTH_API_URL}?target_month=${prevMonth}`);
+        if (!res.ok) throw new Error("Failed to fetch previous month stories");
+        const items = await res.json();
+        currentAdminStories = Array.isArray(items) ? items : [];
+        renderAdminStoriesList(`No stories published for ${prevMonth} yet.`);
+    } catch (err) {
+        adminStoriesList.innerHTML = "<p style='color: var(--color-text-muted);'>Unable to load previous month stories from backend.</p>";
+    }
+}
+
 async function loadAdminStories(overrideDate = "") {
     if (!adminStoriesList) return;
+    viewingPreviousMonthInAdmin = false;
     const dateStr = overrideDate || adminFilterDate || qDateInput?.value || getLocalDateString();
     adminFilterDate = dateStr;
 
@@ -362,65 +466,7 @@ async function loadAdminStories(overrideDate = "") {
         if (!res.ok) throw new Error("Failed to fetch stories");
         const items = await res.json();
         currentAdminStories = Array.isArray(items) ? items : [];
-
-        if (currentAdminStories.length === 0) {
-            adminStoriesList.innerHTML = `<p style='color: var(--color-text-muted);'>No stories published for ${dateStr} yet.</p>`;
-            adminStoryPreview?.classList.add("hidden");
-            return;
-        }
-
-        adminStoriesList.innerHTML = currentAdminStories.map((story, idx) => `
-            <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--border-subtle);">
-                <div style="cursor: pointer; flex: 1;" class="view-story-item" data-index="${idx}">
-                    <strong>${story.title || "Untitled News"}</strong>
-                    <div style="font-size: 0.8rem; color: var(--color-text-muted);">${story.language || "te"} • ${story.category || "General"} • ${story.district || "General"} • ${story.date || ""}</div>
-                </div>
-                <div style="display: flex; gap: 8px; flex-wrap: wrap;">
-                    <button type="button" class="btn btn-sm btn-outline view-story-btn" data-index="${idx}">View</button>
-                    <button type="button" class="btn btn-sm btn-outline edit-story-btn" data-index="${idx}">Edit</button>
-                    ${story.id ? `<button type="button" class="btn btn-sm btn-danger delete-story-btn" data-id="${story.id}">Delete</button>` : ""}
-                </div>
-            </div>
-        `).join("");
-
-        adminStoriesList.querySelectorAll(".view-story-item, .view-story-btn").forEach(el => {
-            el.addEventListener("click", () => {
-                const idx = parseInt(el.getAttribute("data-index"), 10);
-                renderAdminStoryDetails(currentAdminStories[idx]);
-            });
-        });
-
-        adminStoriesList.querySelectorAll(".edit-story-btn").forEach(btn => {
-            btn.addEventListener("click", () => {
-                const idx = parseInt(btn.getAttribute("data-index"), 10);
-                startEditingStory(currentAdminStories[idx]);
-            });
-        });
-
-        adminStoriesList.querySelectorAll(".delete-story-btn").forEach(btn => {
-            btn.addEventListener("click", async () => {
-                const id = btn.getAttribute("data-id");
-                if (!confirm("Delete this story?")) return;
-                const delRes = await fetch(`${API_URL}/${id}`, {
-                    method: "DELETE",
-                    headers: getAuthHeaders()
-                });
-                if (delRes.status === 401 || delRes.status === 403) {
-                    logoutAdminSession();
-                    alert("Session expired or unauthorized. Please log in again.");
-                    return;
-                }
-                if (delRes.ok) {
-                    if (String(editingStoryId) === String(id)) {
-                        resetEditorToCreateMode();
-                    }
-                    adminStoryPreview?.classList.add("hidden");
-                    loadAdminStories(dateStr);
-                } else {
-                    alert("Could not delete story.");
-                }
-            });
-        });
+        renderAdminStoriesList(`No stories published for ${dateStr} yet.`);
     } catch (err) {
         adminStoriesList.innerHTML = "<p style='color: var(--color-text-muted);'>Unable to load stories from backend.</p>";
     }
@@ -456,6 +502,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     const handleFormDateChange = () => {
         if (isAdmin && !editingStoryId) {
+            viewingPreviousMonthInAdmin = false;
             adminFilterDate = qDateInput?.value || getLocalDateString();
             loadAdminStories(adminFilterDate);
         }

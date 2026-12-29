@@ -1179,6 +1179,70 @@ body.dark-mode .form-group select {
     box-shadow: 0 2px 8px rgba(200, 16, 46, 0.25);
 }
 
+#adminStoriesDateBar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 16px;
+    padding: 12px 14px;
+    background: var(--bg-card);
+    border: 1px solid var(--border-subtle);
+    border-left: 4px solid var(--primary-red);
+    border-radius: var(--radius-md);
+}
+
+#adminFilterDateInput {
+    height: 36px;
+    width: auto;
+    min-width: 175px;
+    padding: 6px 12px;
+    border: 1.5px solid var(--primary-red);
+    border-radius: var(--radius-sm);
+    background-color: var(--bg-accent);
+    color: var(--color-text-dark);
+    font-family: var(--font-sans);
+    font-size: 0.875rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+#adminFilterDateInput:focus {
+    outline: none;
+    border-color: var(--dark-red);
+    box-shadow: 0 0 0 3px rgba(200, 16, 46, 0.14);
+}
+
+#adminFilterDateInput::-webkit-calendar-picker-indicator {
+    cursor: pointer;
+    opacity: 0.8;
+    transition: opacity 0.2s ease;
+}
+
+#adminFilterDateInput::-webkit-calendar-picker-indicator:hover {
+    opacity: 1;
+}
+
+#adminStoriesDateBar .btn-sm {
+    height: 36px;
+    padding: 0 14px;
+    border-radius: var(--radius-sm);
+}
+
+body.dark-mode #adminStoriesDateBar {
+    background: var(--bg-accent);
+    border-color: var(--border-subtle);
+    border-left-color: var(--primary-red);
+}
+
+body.dark-mode #adminFilterDateInput {
+    background-color: #222836;
+    color: #ffffff;
+    border-color: var(--primary-red);
+    color-scheme: dark;
+}
+
 #adminStoriesList > div,
 #publishedStoriesList > div,
 #storiesList > div,
