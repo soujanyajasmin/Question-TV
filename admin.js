@@ -393,6 +393,12 @@ document.addEventListener("DOMContentLoaded", () => {
         resetEditorToCreateMode();
     });
 
+    qDateInput?.addEventListener("change", () => {
+        if (isAdmin && !editingStoryId) {
+            loadAdminStories();
+        }
+    });
+
     qTimeInput?.addEventListener("input", () => { autoSyncTime = false; });
     qTimeInput?.addEventListener("change", () => { autoSyncTime = false; });
 
