@@ -17,6 +17,7 @@ let isAdmin = hasValidSession();
 let autoSyncTime = true;
 let currentAdminStories = [];
 let editingStoryId = null;
+let adminFilterDate = "";
 
 const adminHeaderDate = document.getElementById("adminHeaderDate");
 const adminLoginSection = document.getElementById("adminLoginSection");
@@ -138,6 +139,7 @@ function logoutAdminSession() {
     localStorage.removeItem("isAdmin");
     sessionStorage.removeItem(ADMIN_TOKEN_KEY);
     isAdmin = false;
+    adminFilterDate = "";
     showPasswordStep();
     resetEditorToCreateMode();
     updateAdminVisibility();
@@ -148,6 +150,12 @@ function getLocalDateString(dateObj = new Date()) {
     const month = String(dateObj.getMonth() + 1).padStart(2, "0");
     const day = String(dateObj.getDate()).padStart(2, "0");
     return `${year}-${month}-${day}`;
+}
+
+function getYesterdayDateString() {
+    const d = new Date();
+    d.setDate(d.getDate() - 1);
+    return getLocalDateString(d);
 }
 
 function getCurrentTimeString(dateObj = new Date()) {
@@ -164,6 +172,51 @@ function syncDateAndTime() {
     if (autoSyncTime && !editingStoryId && qTimeInput) {
         qTimeInput.value = getCurrentTimeString(now);
     }
+}
+
+function ensureStoriesDateBar() {
+    if (!adminStoriesSection || !adminStoriesList) return;
+    if (document.getElementById("adminStoriesDateBar")) return;
+
+    const bar = document.createElement("div");
+    bar.id = "adminStoriesDateBar";
+    bar.style.cssText = "display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 12px;";
+    bar.innerHTML = `
+        <input type="date" id="adminFilterDateInput" class="form-control" style="max-width: 180px;">
+        <button type="button" id="adminLoadDateBtn" class="btn btn-sm btn-outline">Load Date</button>
+        <button type="button" id="adminYesterdayBtn" class="btn btn-sm btn-outline">Yesterday</button>
+        <button type="button" id="adminTodayBtn" class="btn btn-sm btn-outline">Today</button>
+    `;
+    adminStoriesList.parentNode.insertBefore(bar, adminStoriesList);
+
+    const filterInput = document.getElementById("adminFilterDateInput");
+    const initialDate = adminFilterDate || qDateInput?.value || getLocalDateString();
+    if (filterInput) {
+        filterInput.value = initialDate;
+        filterInput.addEventListener("change", () => {
+            adminFilterDate = filterInput.value || getLocalDateString();
+            loadAdminStories(adminFilterDate);
+        });
+    }
+
+    document.getElementById("adminLoadDateBtn")?.addEventListener("click", () => {
+        adminFilterDate = filterInput?.value || getLocalDateString();
+        loadAdminStories(adminFilterDate);
+    });
+
+    document.getElementById("adminYesterdayBtn")?.addEventListener("click", () => {
+        const y = getYesterdayDateString();
+        adminFilterDate = y;
+        if (filterInput) filterInput.value = y;
+        loadAdminStories(y);
+    });
+
+    document.getElementById("adminTodayBtn")?.addEventListener("click", () => {
+        const t = getLocalDateString();
+        adminFilterDate = t;
+        if (filterInput) filterInput.value = t;
+        loadAdminStories(t);
+    });
 }
 
 function readFileAsBase64(file) {
@@ -262,7 +315,8 @@ function updateAdminVisibility() {
         adminPublishSection?.classList.remove("hidden");
         adminStoriesSection?.classList.remove("hidden");
         adminLogoutBtn?.classList.remove("hidden");
-        loadAdminStories();
+        ensureStoriesDateBar();
+        loadAdminStories(adminFilterDate || qDateInput?.value || getLocalDateString());
     } else {
         adminLoginSection?.classList.remove("hidden");
         adminPublishSection?.classList.add("hidden");
@@ -293,9 +347,16 @@ function renderAdminStoryDetails(story) {
     });
 }
 
-async function loadAdminStories() {
+async function loadAdminStories(overrideDate = "") {
     if (!adminStoriesList) return;
-    const dateStr = qDateInput?.value || getLocalDateString();
+    const dateStr = overrideDate || adminFilterDate || qDateInput?.value || getLocalDateString();
+    adminFilterDate = dateStr;
+
+    const filterInput = document.getElementById("adminFilterDateInput");
+    if (filterInput && filterInput.value !== dateStr) {
+        filterInput.value = dateStr;
+    }
+
     try {
         const res = await fetch(`${API_URL}?selected_date=${dateStr}`);
         if (!res.ok) throw new Error("Failed to fetch stories");
@@ -303,7 +364,7 @@ async function loadAdminStories() {
         currentAdminStories = Array.isArray(items) ? items : [];
 
         if (currentAdminStories.length === 0) {
-            adminStoriesList.innerHTML = "<p style='color: var(--color-text-muted);'>No stories published for this date yet.</p>";
+            adminStoriesList.innerHTML = `<p style='color: var(--color-text-muted);'>No stories published for ${dateStr} yet.</p>`;
             adminStoryPreview?.classList.add("hidden");
             return;
         }
@@ -354,7 +415,7 @@ async function loadAdminStories() {
                         resetEditorToCreateMode();
                     }
                     adminStoryPreview?.classList.add("hidden");
-                    loadAdminStories();
+                    loadAdminStories(dateStr);
                 } else {
                     alert("Could not delete story.");
                 }
@@ -393,11 +454,14 @@ document.addEventListener("DOMContentLoaded", () => {
         resetEditorToCreateMode();
     });
 
-    qDateInput?.addEventListener("change", () => {
+    const handleFormDateChange = () => {
         if (isAdmin && !editingStoryId) {
-            loadAdminStories();
+            adminFilterDate = qDateInput?.value || getLocalDateString();
+            loadAdminStories(adminFilterDate);
         }
-    });
+    };
+    qDateInput?.addEventListener("change", handleFormDateChange);
+    qDateInput?.addEventListener("input", handleFormDateChange);
 
     qTimeInput?.addEventListener("input", () => { autoSyncTime = false; });
     qTimeInput?.addEventListener("change", () => { autoSyncTime = false; });
@@ -577,9 +641,10 @@ addQuestionForm?.addEventListener("submit", async (e) => {
             ? "News updated successfully! Refresh the user page to see the changes."
             : "News published successfully! Refresh the user page to view it.");
 
+        const savedDate = payload.date;
         resetEditorToCreateMode();
         adminStoryPreview?.classList.add("hidden");
-        loadAdminStories();
+        loadAdminStories(savedDate);
     } catch (error) {
         alert(`Failed to save: ${error.message}`);
     }
