@@ -1,39 +1,48 @@
 <!DOCTYPE html>
 <html lang="te">
-
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Question TV — Digital News Channel</title>
+    <title>Question TV — Live Digital Newsroom</title>
     <meta name="theme-color" content="#c8102e">
     <link rel="icon" type="image/png" href="Assets/image.png">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,700;0,900;1,400&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,700;0,900;1,400&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="style.css">
 </head>
-
 <body>
-
-    <!-- TOAST NOTIFICATION CONTAINER -->
     <div id="toastContainer" class="toast-container"></div>
 
-    <!-- NEWSPAPER TOP HEADER / MASTHEAD -->
     <header class="newspaper-header">
-        <div class="top-bar">
-            <div class="issue-details">
-                <span id="headerDate">DATE: --/--/----</span> <span class="top-divider">|</span> <span>LIVE DIGITAL EDITION</span>
+        <div class="live-wire-bar">
+            <div class="live-wire-inner">
+                <span class="live-pill"><span class="live-dot"></span> LIVE WIRE</span>
+                <span id="liveWireText" class="live-wire-text">Real-time edition syncing • Telugu, English &amp; Hindi</span>
+                <span id="headerDate" style="margin-left:auto;font-weight:700;">DATE: --/--/----</span>
             </div>
+        </div>
+
+        <div class="top-bar">
+            <a href="index.html" class="brand-strip" title="Return to Home">
+                <img id="defaultLogoImg" src="Assets/image.png" alt="Question TV Logo" class="brand-logo-img">
+                <img id="teluguLogoImg" src="Assets/qtv-telugu.png" alt="క్వశ్చన్ టీవీ లోగో" class="brand-logo-img hidden">
+                <img id="hindiLogoImg" src="Assets/qtv-hindi.png" alt="क्वेश्चन टीवी लोगो" class="brand-logo-img hidden">
+                <div class="brand-title-wrap">
+                    <h1 id="mastheadTitle">QUESTION TV</h1>
+                    <p id="mastheadTagline" class="tagline">The Interactive Daily Digital News Portal</p>
+                </div>
+            </a>
 
             <div class="top-bar-controls">
                 <div class="language-controls" id="langControls">
-                    <button class="btn btn-outline btn-sm lang-btn" data-lang="en">English</button>
-                    <button class="btn btn-outline btn-sm lang-btn" data-lang="hi">हिन्दी</button>
-                    <button class="btn btn-outline btn-sm lang-btn active" data-lang="te">తెలుగు</button>
+                    <button class="lang-btn" data-lang="en">English</button>
+                    <button class="lang-btn" data-lang="hi">हिन्दी</button>
+                    <button class="lang-btn active" data-lang="te">తెలుగు</button>
                 </div>
 
                 <div class="top-search-box">
-                    <svg class="search-icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <svg class="search-icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
                         <circle cx="11" cy="11" r="8"></circle>
                         <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
                     </svg>
@@ -41,128 +50,117 @@
                     <button id="clearSearchBtn" class="clear-search-btn hidden" title="Clear Search">&times;</button>
                 </div>
 
-                <button id="themeToggleBtn" class="btn btn-outline btn-sm top-control-btn">🌙 Dark Mode</button>
+                <button id="themeToggleBtn" class="btn btn-outline btn-sm">🌙 Dark</button>
             </div>
         </div>
 
-        <div class="masthead">
-            <div class="masthead-center">
-                <a href="index.html" class="logo-link" title="Return to Home">
-                    <div class="logo">
-                        <img id="defaultLogoImg" src="Assets/image.png" alt="Question TV Logo" class="brand-logo-img">
-                        <img id="teluguLogoImg" src="Assets/qtv-telugu.png" alt="క్వశ్చన్ టీవీ లోగో" class="brand-logo-img hidden">
-                        <img id="hindiLogoImg" src="Assets/qtv-hindi.png" alt="क्वेश्चन टीवी लोगो" class="brand-logo-img hidden">
-                        <h1 id="mastheadTitle">QUESTION TV</h1>
-                    </div>
-                </a>
-                <p id="mastheadTagline" class="tagline">The Interactive Daily Digital News Portal</p>
-            </div>
-        </div>
+        <div class="nav-ribbon">
+            <nav class="nav-bar">
+                <button id="currentDayButtonNav" class="nav-item active">Today's Edition</button>
+                <button id="previousDayButton" class="nav-item">Yesterday</button>
+                <button id="previousMonthButton" class="nav-item">Archive</button>
+                <button id="viewSavedBtn" class="nav-item">🔖 Saved (<span id="savedCount">0</span>)</button>
+                <button id="pricingNavBtn" class="nav-item">⭐ Plans</button>
+            </nav>
 
-        <!-- INFINITE CONTINUOUS TICKER -->
-        <div class="auto-ticker-wrapper">
             <div class="category-pills-scroll-track" id="categoryPills">
-                <!-- SET 1 -->
-                <button class="cat-pill active" data-category="All"><span class="cat-icon">🌐</span> All</button>
-                <button class="cat-pill" data-category="National"><span class="cat-icon">🇮🇳</span> National</button>
-                <button class="cat-pill" data-category="World"><span class="cat-icon">🌍</span> World</button>
-                <button class="cat-pill" data-category="Politics"><span class="cat-icon">🏛️</span> Politics</button>
-                <button class="cat-pill" data-category="Business"><span class="cat-icon">💼</span> Business</button>
-                <button class="cat-pill" data-category="Sports"><span class="cat-icon">🏆</span> Sports</button>
-                <button class="cat-pill" data-category="Tech"><span class="cat-icon">💻</span> Tech</button>
-                <button class="cat-pill" data-category="Entertainment"><span class="cat-icon">🎬</span> Entertainment</button>
-                <button class="cat-pill" data-category="Local"><span class="cat-icon">📍</span> Local</button>
-                <button class="cat-pill" data-category="Education"><span class="cat-icon">🎓</span> Education</button>
-
-                <!-- SET 2 (DUPLICATE FOR SEAMLESS LOOPING) -->
-                <button class="cat-pill" data-category="All"><span class="cat-icon">🌐</span> All</button>
-                <button class="cat-pill" data-category="National"><span class="cat-icon">🇮🇳</span> National</button>
-                <button class="cat-pill" data-category="World"><span class="cat-icon">🌍</span> World</button>
-                <button class="cat-pill" data-category="Politics"><span class="cat-icon">🏛️</span> Politics</button>
-                <button class="cat-pill" data-category="Business"><span class="cat-icon">💼</span> Business</button>
-                <button class="cat-pill" data-category="Sports"><span class="cat-icon">🏆</span> Sports</button>
-                <button class="cat-pill" data-category="Tech"><span class="cat-icon">💻</span> Tech</button>
-                <button class="cat-pill" data-category="Entertainment"><span class="cat-icon">🎬</span> Entertainment</button>
-                <button class="cat-pill" data-category="Local"><span class="cat-icon">📍</span> Local</button>
-                <button class="cat-pill" data-category="Education"><span class="cat-icon">🎓</span> Education</button>
+                <button class="cat-pill active" data-category="All">🌐 All</button>
+                <button class="cat-pill" data-category="National">🇮🇳 National</button>
+                <button class="cat-pill" data-category="World">🌍 World</button>
+                <button class="cat-pill" data-category="Politics">🏛️ Politics</button>
+                <button class="cat-pill" data-category="Business">💼 Business</button>
+                <button class="cat-pill" data-category="Sports">🏆 Sports</button>
+                <button class="cat-pill" data-category="Tech">💻 Tech</button>
+                <button class="cat-pill" data-category="Entertainment">🎬 Entertainment</button>
+                <button class="cat-pill" data-category="Local">📍 Local</button>
+                <button class="cat-pill" data-category="Education">🎓 Education</button>
             </div>
         </div>
-
-        <nav class="nav-bar">
-            <button id="currentDayButtonNav" class="nav-item active">Today's Edition</button>
-            <button id="previousDayButton" class="nav-item">Yesterday's Edition</button>
-            <button id="previousMonthButton" class="nav-item">Previous Month</button>
-            <button id="viewSavedBtn" class="nav-item">🔖 Saved Stories (<span id="savedCount">0</span>)</button>
-            <button id="pricingNavBtn" class="nav-item">⭐ Subscription Plans</button>
-        </nav>
     </header>
 
-    <!-- MAIN CONTAINER -->
     <main class="main-container">
+        <!-- REAL-TIME HERO DESK + WIRE RAIL -->
+        <section class="newsroom-hero" id="newsroomHero">
+            <article class="lead-story-card" id="leadStoryCard">
+                <img id="leadStoryImg" src="Assets/image.png" alt="Lead Story" class="lead-story-img">
+                <div class="lead-story-body">
+                    <span class="lead-kicker" id="leadStoryBadge">BREAKING DESK</span>
+                    <h2 class="lead-story-title" id="leadStoryTitle">Syncing live stories from newsroom...</h2>
+                    <p class="lead-story-snippet" id="leadStorySnippet">Tap to open full coverage, reader discussion, and related updates.</p>
+                    <div class="lead-story-foot">
+                        <span id="leadStoryMeta">LIVE EDITION</span>
+                        <span>Read Full Story →</span>
+                    </div>
+                </div>
+            </article>
 
-        <!-- 1. INSHORTS-STYLE NEWS BRIEF GRID STAGE -->
-        <section class="news-grid-section paper-sheet" id="newsStageWrapper" style="margin-top: 20px;">
+            <aside class="wire-panel">
+                <div class="wire-panel-head">
+                    <h2>Latest Wire</h2>
+                    <span class="wire-meta" id="wireCount">0 updates</span>
+                </div>
+                <div id="liveWireList" class="wire-list"></div>
+            </aside>
+        </section>
+
+        <!-- NEWS BRIEF GRID -->
+        <section class="news-grid-section paper-sheet" id="newsStageWrapper">
             <div class="section-header">
                 <div>
-                    <h2 id="highlightsHeading" class="edition-title">⚡ TODAY'S NEWS BRIEFS</h2>
+                    <h2 id="highlightsHeading" class="edition-title">⚡ Today's Highlights</h2>
                     <p class="section-subtext">Crisp 60-word updates — tap any card to open full coverage &amp; swipe between stories.</p>
                 </div>
             </div>
             <div id="newsGridContainer" class="news-grid inshorts-grid"></div>
         </section>
 
-        <!-- PRICING / SUBSCRIPTION SECTION -->
-        <section class="paper-sheet hidden" id="pricingSection" style="margin-top: 20px;">
+        <!-- SUBSCRIPTION SECTION -->
+        <section class="paper-sheet hidden" id="pricingSection">
             <div class="section-header">
                 <div>
                     <h2 class="edition-title">⭐ QUESTION TV MEMBERSHIP PLANS</h2>
                     <p class="section-subtext">Choose the plan that fits your news consumption.</p>
                 </div>
-                <button class="btn btn-outline" id="backToNewsBtn">Back to News</button>
+                <button class="btn btn-outline btn-sm" id="backToNewsBtn">Back to News</button>
             </div>
             <div class="pricing-grid">
-                <!-- FREE TIER -->
                 <div class="pricing-card">
                     <div>
-                        <span class="pricing-tier-label">Standard Access</span>
-                        <h3 class="pricing-title">Free Edition</h3>
-                        <div class="pricing-price">$0 <span class="pricing-period">/ forever</span></div>
+                        <span style="font-size:0.75rem;font-weight:800;color:var(--blue);">STANDARD ACCESS</span>
+                        <h3 style="font-family:var(--font-serif);font-size:1.5rem;margin-top:6px;">Free Edition</h3>
+                        <div class="pricing-price">$0 <span style="font-size:0.9rem;color:var(--muted);">/ forever</span></div>
                         <ul class="pricing-features">
-                            <li>✔️ Access to all daily free news reports</li>
-                            <li>✔️ Multilingual support (English, Hindi, Telugu)</li>
-                            <li>✔️ Standard article search &amp; category filtering</li>
-                            <li>✔️ Reader discussions &amp; comments section</li>
+                            <li>✔️ Daily free news reports</li>
+                            <li>✔️ Telugu, English &amp; Hindi support</li>
+                            <li>✔️ Search, category filter &amp; comments</li>
                         </ul>
                     </div>
-                    <button class="btn btn-outline pricing-btn" id="freeTierSelectBtn">Active Free Plan</button>
+                    <button class="btn btn-outline btn-full" id="freeTierSelectBtn">Active Free Plan</button>
                 </div>
-                <!-- PREMIUM VIP TIER -->
                 <div class="pricing-card pricing-card-vip">
                     <div class="vip-badge">Most Popular</div>
                     <div>
-                        <span class="pricing-tier-label vip-accent">Subscriber Access</span>
-                        <h3 class="pricing-title">Premium VIP</h3>
-                        <div class="pricing-price vip-accent">$4.99 <span class="pricing-period">/ month</span></div>
+                        <span style="font-size:0.75rem;font-weight:800;color:var(--red);">SUBSCRIBER ACCESS</span>
+                        <h3 style="font-family:var(--font-serif);font-size:1.5rem;margin-top:6px;">Premium VIP</h3>
+                        <div class="pricing-price" style="color:var(--red);">$4.99 <span style="font-size:0.9rem;color:var(--muted);">/ month</span></div>
                         <ul class="pricing-features">
-                            <li>⭐ Unlimited access to all Premium stories</li>
-                            <li>⭐ Zero ad experience &amp; priority news alerts</li>
-                            <li>⭐ Full access to historical monthly archives</li>
+                            <li>⭐ Unlimited premium stories</li>
+                            <li>⭐ Priority breaking alerts</li>
+                            <li>⭐ Full historical archive access</li>
                         </ul>
                     </div>
-                    <button id="subscribeNowMainBtn" class="btn btn-primary pricing-btn">Subscribe Now ($4.99/mo)</button>
+                    <button id="subscribeNowMainBtn" class="btn btn-primary btn-full">Subscribe Now ($4.99/mo)</button>
                 </div>
             </div>
         </section>
 
-        <!-- 2. MAIN EDITION / STORY READER & CARD DECK SECTION -->
-        <section class="current-section paper-sheet hidden" id="editionSection" style="margin-top: 20px;">
+        <!-- STORY READER DECK -->
+        <section class="current-section paper-sheet hidden" id="editionSection">
             <div class="section-header">
-                <div>
-                    <h2 id="sectionTitle" class="edition-title">STORY BRIEF DECK</h2>
-                </div>
+                <h2 id="sectionTitle" class="edition-title">STORY BRIEF DECK</h2>
                 <div class="deck-header-actions">
                     <span id="storyDeckCounter" class="deck-counter">1 / 1</span>
-                    <button id="currentDayButton" class="btn btn-outline current-day-button hidden">Return to Today</button>
+                    <button id="currentDayButton" class="btn btn-outline btn-sm hidden">Return to Today</button>
                 </div>
             </div>
 
@@ -172,108 +170,72 @@
                 <button type="button" id="nextStoryBtn" class="btn btn-primary btn-sm">Next Brief →</button>
             </div>
 
-            <div class="news-split-layout" style="display: grid; grid-template-columns: 2.2fr 1fr; gap: 24px; align-items: start;">
-                <!-- LEFT COLUMN -->
-                <article class="newspaper-article inshorts-reader-card" id="articleCard" style="margin-bottom: 0;">
-                    <div class="article-meta">
-                        <span class="meta-tag" id="metaBadge">DAILY EDITION</span>
-                        <div class="article-meta-right">
-                            <span id="viewCountBadge" class="view-count-badge">👁️ 0 Views</span>
-                        </div>
+            <div class="news-split-layout" style="display:grid;grid-template-columns:2.2fr 1fr;gap:22px;align-items:start;">
+                <article class="newspaper-article inshorts-reader-card" id="articleCard">
+                    <div style="display:flex;justify-content:space-between;align-items:center;">
+                        <span class="lead-kicker" id="metaBadge">DAILY EDITION</span>
+                        <span id="viewCountBadge" style="font-size:0.8rem;font-weight:700;color:var(--blue);">👁️ 0 Views</span>
                     </div>
-
                     <h1 id="contentHeading" class="article-headline">Loading News Headline...</h1>
-
                     <div class="byline-bar">
-                        <span class="byline-author">Published by <strong id="bylineAuthor">Question TV News Desk</strong></span>
-                        <div id="bylineDate" class="byline-meta-group">
-                            <span class="byline-meta-item">Daily Issue</span>
-                        </div>
+                        <span>Published by <strong id="bylineAuthor">Question TV News Desk</strong></span>
+                        <div id="bylineDate" class="byline-meta-group"></div>
                         <span id="bylineCategory" class="byline-category">Category: General</span>
                     </div>
-
                     <div class="content-image-wrapper">
                         <img id="contentImage" src="Assets/image.png" alt="News Story Image">
-                        <div class="image-caption" id="imageCaption">Interactive Visual Coverage</div>
                     </div>
-
                     <div id="contentVideoWrapper" class="content-video-wrapper hidden">
                         <video id="contentVideo" controls preload="metadata"></video>
-                        <div class="image-caption">Story Video Coverage</div>
                     </div>
-
-                    <div class="article-body">
-                        <div id="contentDescription" class="article-text">News report text and detailed coverage will display here.</div>
-                    </div>
-
-                    <div class="action-notification-area">
-                        <span id="actionStatusMessage" class="action-status-message"></span>
-                    </div>
-
+                    <div id="contentDescription" class="article-text"></div>
+                    <div class="action-notification-area"><span id="actionStatusMessage" class="action-status-message"></span></div>
                     <div class="user-actions-row">
                         <button id="likeBtn" class="action-btn">❤️ <span id="likeCount">0</span> Likes</button>
                         <button id="bookmarkBtn" class="action-btn">🔖 Save Story</button>
                         <button id="shareBtn" class="action-btn">🔗 Share Link</button>
                     </div>
-
-                    <section class="comments-section">
-                        <h3>💬 Reader Discussion</h3>
-                        <form id="commentForm" class="comment-form">
-                            <input type="text" id="commentAuthor" placeholder="Your Name" required>
-                            <textarea id="commentText" placeholder="Share your thoughts on this story..." rows="3" required></textarea>
-                            <button type="submit" class="btn btn-primary btn-sm">Post Comment</button>
+                    <section class="comments-section" style="margin-top:24px;">
+                        <h3 style="font-family:var(--font-serif);margin-bottom:10px;">💬 Reader Discussion</h3>
+                        <form id="commentForm" style="display:flex;flex-direction:column;gap:8px;max-width:580px;margin-bottom:14px;">
+                            <input type="text" id="commentAuthor" placeholder="Your Name" required style="padding:9px 12px;border-radius:8px;border:1px solid var(--line);background:var(--white);color:var(--ink);">
+                            <textarea id="commentText" placeholder="Share your thoughts..." rows="3" required style="padding:9px 12px;border-radius:8px;border:1px solid var(--line);background:var(--white);color:var(--ink);"></textarea>
+                            <button type="submit" class="btn btn-primary btn-sm" style="align-self:flex-start;">Post Comment</button>
                         </form>
-                        <div id="commentsList" class="comments-list"></div>
+                        <div id="commentsList"></div>
                     </section>
                 </article>
 
-                <!-- RIGHT COLUMN -->
                 <aside class="recommended-sidebar">
-                    <h3 class="recommended-heading">Recommended</h3>
-                    <div id="recommendedSidebarList">
-                        <p class="recommended-placeholder">Loading recommendations...</p>
-                    </div>
+                    <h3 style="font-family:var(--font-serif);font-size:1.1rem;color:var(--navy);padding-bottom:8px;margin-bottom:12px;border-bottom:2px solid var(--red);">Recommended</h3>
+                    <div id="recommendedSidebarList"><p style="font-size:0.84rem;color:var(--muted);">Loading recommendations...</p></div>
                 </aside>
             </div>
         </section>
-
     </main>
 
-    <!-- NEWSPAPER FOOTER -->
     <footer class="newspaper-footer">
         <div class="footer-inner">
-            <div class="footer-brand">
-                <div class="footer-logo-row">
-                    <img src="Assets/image.png" alt="Question TV Logo" class="footer-logo-img">
-                    <span class="footer-title">QUESTION TV</span>
-                </div>
-                <p class="footer-tagline">క్వశ్చన్ టీవీ — నిరంతర ఇంటరాక్టివ్ డిజిటల్ దినపత్రిక</p>
+            <div>
+                <div class="footer-title">QUESTION TV</div>
+                <p style="font-size:0.84rem;color:var(--muted);">క్వశ్చన్ టీవీ — నిరంతర ఇంటరాక్టివ్ డిజిటల్ దినపత్రిక</p>
             </div>
-
-            <div class="footer-edition-meta">
-                <span>LIVE DIGITAL EDITION</span>
-                <span class="footer-dot">•</span>
-                <span>తెలుగు | English | हिन्दी</span>
-            </div>
+            <div style="font-size:0.8rem;font-weight:700;color:var(--blue);">LIVE DIGITAL EDITION • తెలుగు | English | हिन्दी</div>
         </div>
-
         <div class="footer-bottom">
             <span>&copy; 2026 Question TV Digital News. All rights reserved.</span>
             <span>Interactive Daily News Portal</span>
         </div>
     </footer>
 
-    <!-- SAVED STORIES MODAL -->
     <div id="savedStoriesModal" class="modal hidden">
-        <div class="modal-content saved-modal-content">
+        <div class="modal-content">
             <span id="closeSavedModal" class="close-btn">&times;</span>
-            <h3>🔖 Your Saved Reading List</h3>
-            <div id="savedStoriesList" class="saved-stories-list"></div>
+            <h3 style="font-family:var(--font-serif);margin-bottom:14px;">🔖 Your Saved Reading List</h3>
+            <div id="savedStoriesList"></div>
         </div>
     </div>
 
     <script src="script.js"></script>
-
 </body>
-
 </html>
