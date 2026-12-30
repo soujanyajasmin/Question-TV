@@ -195,8 +195,6 @@ function setupPricingNavigation() {
     if (pricingNavBtn) {
         pricingNavBtn.addEventListener("click", () => {
             setNewsStageVisible(false);
-            const heroSection = document.getElementById("newsroomHero");
-            if (heroSection) heroSection.classList.add("hidden");
             if (editionSection) editionSection.classList.add("hidden");
             if (pricingSection) pricingSection.classList.remove("hidden");
             window.scrollTo({ top: 0, behavior: "smooth" });
@@ -228,7 +226,6 @@ function resetToMainNewsGrid() {
     if (pricingSection) pricingSection.classList.add("hidden");
     if (editionSection) editionSection.classList.add("hidden");
     setNewsStageVisible(true);
-    applyFilters();
     window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
@@ -370,23 +367,22 @@ function showActionNotification(message) {
 }
 
 function initTheme() {
-    const currentThemeBtn = document.getElementById("themeToggleBtn");
     const savedTheme = localStorage.getItem("theme") || "light";
     if (savedTheme === "dark") {
         document.body.classList.add("dark-mode");
-        if (currentThemeBtn) currentThemeBtn.textContent = "☀️ Light";
+        if (themeToggleBtn) themeToggleBtn.textContent = "☀️ Light Mode";
     } else {
         document.body.classList.remove("dark-mode");
-        if (currentThemeBtn) currentThemeBtn.textContent = "🌙 Dark";
+        if (themeToggleBtn) themeToggleBtn.textContent = "🌙 Dark Mode";
     }
 
-    if (currentThemeBtn) {
-        const newBtn = currentThemeBtn.cloneNode(true);
-        currentThemeBtn.parentNode.replaceChild(newBtn, currentThemeBtn);
+    if (themeToggleBtn) {
+        const newBtn = themeToggleBtn.cloneNode(true);
+        themeToggleBtn.parentNode.replaceChild(newBtn, themeToggleBtn);
         newBtn.addEventListener("click", () => {
             const isDark = document.body.classList.toggle("dark-mode");
             localStorage.setItem("theme", isDark ? "dark" : "light");
-            newBtn.textContent = isDark ? "☀️ Light" : "🌙 Dark";
+            newBtn.textContent = isDark ? "☀️ Light Mode" : "🌙 Dark Mode";
         });
     }
 }
@@ -474,7 +470,7 @@ function applyFilters() {
 
 function renderEmptyState(msg) {
     if (newsGridContainer) {
-        newsGridContainer.innerHTML = `<p style='grid-column: 1/-1; text-align: center; color: var(--muted); padding: 40px; font-size: 1.05rem;'>${msg}</p>`;
+        newsGridContainer.innerHTML = `<p style='grid-column: 1/-1; text-align: center; color: var(--color-text-muted); padding: 40px; font-size: 1.1rem;'>${msg}</p>`;
     }
 }
 
@@ -756,62 +752,6 @@ function deduplicateQuestions(list) {
 }
 
 function renderNewsGrid(list, isArchive = false) {
-    const heroSection = document.getElementById("newsroomHero");
-    const leadCard = document.getElementById("leadStoryCard");
-    const wireList = document.getElementById("liveWireList");
-    const wireCount = document.getElementById("wireCount");
-    const wireText = document.getElementById("liveWireText");
-
-    if (heroSection && leadCard && wireList) {
-        if (!isArchive && Array.isArray(list) && list.length > 0) {
-            heroSection.classList.remove("hidden");
-            const lead = list[0];
-            const leadTitle = document.getElementById("leadStoryTitle");
-            const leadSnippet = document.getElementById("leadStorySnippet");
-            const leadBadge = document.getElementById("leadStoryBadge");
-            const leadMeta = document.getElementById("leadStoryMeta");
-            const leadImg = document.getElementById("leadStoryImg");
-
-            if (leadTitle) leadTitle.textContent = lead.title || "Untitled News";
-            if (leadSnippet) leadSnippet.textContent = toShortBrief(lead.description || "", 36);
-            if (leadBadge) leadBadge.textContent = (lead.category || "LIVE").toUpperCase();
-            if (leadMeta) leadMeta.textContent = `${lead.date || ""}${lead.district ? ` • ${lead.district}` : ""}`;
-            if (leadImg) leadImg.src = lead.image && lead.image.trim() ? lead.image : "Assets/image.png";
-
-            leadCard.onclick = () => {
-                currentIndex = 0;
-                if (pricingSection) pricingSection.classList.add("hidden");
-                setNewsStageVisible(true);
-                if (editionSection) editionSection.classList.remove("hidden");
-                displayCurrentQuestion();
-                editionSection?.scrollIntoView({ behavior: "smooth" });
-            };
-
-            if (wireText) wireText.textContent = `${lead.category || "BREAKING"}: ${lead.title || ""}`;
-            if (wireCount) wireCount.textContent = `${list.length} updates`;
-
-            wireList.innerHTML = list.slice(0, 4).map((story, idx) => `
-                <div class="wire-item" data-wire-idx="${idx}">
-                    <div class="wire-item-time">${story.time || "LIVE"} • ${story.district || story.category || "News"}</div>
-                    <div class="wire-item-title">${story.title || "Untitled News"}</div>
-                </div>
-            `).join("");
-
-            wireList.querySelectorAll(".wire-item").forEach(el => {
-                el.addEventListener("click", () => {
-                    currentIndex = parseInt(el.getAttribute("data-wire-idx"), 10) || 0;
-                    if (pricingSection) pricingSection.classList.add("hidden");
-                    setNewsStageVisible(true);
-                    if (editionSection) editionSection.classList.remove("hidden");
-                    displayCurrentQuestion();
-                    editionSection?.scrollIntoView({ behavior: "smooth" });
-                });
-            });
-        } else {
-            heroSection.classList.add("hidden");
-        }
-    }
-
     if (!newsGridContainer) return;
     newsGridContainer.innerHTML = "";
 
@@ -997,7 +937,7 @@ if (previousDayButton) {
         if (currentDayButton) currentDayButton.classList.remove("hidden");
 
         const headingEl = document.getElementById("highlightsHeading") || document.querySelector(".news-grid-section h2");
-        if (headingEl) headingEl.textContent = `⚡ Today's Highlights (${yesterdayStr})`;
+        if (headingEl) headingEl.textContent = `⚡ YESTERDAY'S BRIEFS (${yesterdayStr})`;
 
         loadQuestions(yesterdayStr);
         showToast(`Loaded edition for ${yesterdayStr}`, "success");
@@ -1070,7 +1010,7 @@ function resetToCurrentDay() {
     if (currentDayButton) currentDayButton.classList.add("hidden");
 
     const headingEl = document.getElementById("highlightsHeading") || document.querySelector(".news-grid-section h2");
-    if (headingEl) headingEl.textContent = "⚡ resetToCurrentDay";
+    if (headingEl) headingEl.textContent = "⚡ TODAY'S NEWS BRIEFS";
 
     loadQuestions(currentSelectedDate);
 }
